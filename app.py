@@ -32,6 +32,7 @@ from functions.funcs_phone_check import PhoneChecker
 from functions.funcs_proxy import ProxyMiddleware, trusted_proxies
 from functions.funcs_request_log import RequestLogMiddleware
 from functions.funcs_retention import Purger
+from functions.funcs_releases import ReleaseChecker
 from functions.funcs_sending import Sender
 from functions.funcs_settings import SettingName, read_settings
 from functions.funcs_telegram import LinkFactory, TelegramConnector
@@ -44,7 +45,7 @@ from integrations.integration_telegram import TelegramLink
 from routes import (
     routes_address, routes_admin, routes_agents, routes_api, routes_greenapi, routes_backups, routes_chats, routes_confirm, routes_contacts, routes_context,
     routes_health, routes_home, routes_login, routes_notifications, routes_people, routes_preview, routes_provider, routes_security, routes_system, routes_telegram,
-    routes_playground, routes_waf, routes_webhook,
+    routes_playground, routes_update, routes_waf, routes_webhook,
 )  # fmt: skip
 
 ROOT = Path(__file__).resolve().parent
@@ -81,6 +82,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         )  # fmt: skip
         app.state.capture = RawCapture(read_engine)
         app.state.updates = UpdateChecker(queue, read_engine, client, app.state.notifier)
+        app.state.releases = ReleaseChecker(queue, read_engine, client)
+        app.state.releases.load()
         app.state.sender = Sender(queue, read_engine, app.state.secret_box)
         app.state.purger = Purger(queue, write_engine)
         app.state.http_client = client
@@ -94,6 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         backup = asyncio.create_task(backup_forever(app.state.backups), name="backup")
         watch = asyncio.create_task(watchdog.run(), name="watchdog")
         app.state.phone_checker = PhoneChecker(queue, read_engine, app.state.secret_box, client)
+        releases = asyncio.create_task(app.state.releases.run(), name="releases")
         phone = asyncio.create_task(app.state.phone_checker.run(), name="phone check")
         if settings.is_local_dev:
             logger.warning("DEV MODE: the admin login is off")
@@ -105,13 +109,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         updates.cancel()
         watch.cancel()
         phone.cancel()
+        releases.cancel()
         await app.state.telegram.stop()
         await asyncio.gather(watch, return_exceptions=True)
         with contextlib.suppress(QueueFull):
             await watchdog.save()
         await queue.stop()
         await app.state.inbox.stop()
-        await asyncio.gather(purge, backup, updates, phone, return_exceptions=True)
+        await asyncio.gather(purge, backup, updates, phone, releases, return_exceptions=True)
         await client.aclose()
         logger.info("stopped")
     finally:
@@ -168,6 +173,7 @@ def create_app(
     app.include_router(routes_playground.router)
     app.include_router(routes_waf.router)
     app.include_router(routes_system.router)
+    app.include_router(routes_update.router)
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
     return app
 

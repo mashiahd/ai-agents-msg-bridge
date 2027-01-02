@@ -15,6 +15,14 @@
 </head>
 <body>
   <a class="skip-link" href="#main">{{ t("shell.skip") }}</a>
+  {% if new_version and not hides_bar | default(false) %}
+  <aside aria-label="{{ t("update.title") }}">
+    <a class="update-bar" href="/admin/update" data-testid="update-bar">
+      {% with name = "system" %}{% include "partials/icon.html" %}{% endwith %}
+      <span>{{ t("update.bar").format(version="\u2066" ~ new_version ~ "\u2069") }}</span>
+    </a>
+  </aside>
+  {% endif %}
   <div class="shell">
     <header class="app-header">
       <div class="topbar">

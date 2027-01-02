@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("update.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("update.title") }}</h1>
+{% include "partials/messages.html" %}
+{% if error %}
+<p class="message message-error" role="alert">{{ t(error) }}</p>
+{% endif %}
+<dl class="facts">
+  <dt>{{ t("update.installed") }}</dt>
+  <dd><bdi dir="ltr" data-testid="installed">{{ version }}</bdi></dd>
+  <dt>{{ t("update.latest") }}</dt>
+  <dd>{% if news.latest %}<bdi dir="ltr" data-testid="latest">{{ news.latest if news.is_new else version }}</bdi>{% else %}{{ t("update.unknown") }}{% endif %}</dd>
+  {% if news.checked_at %}
+  <dt>{{ t("update.checked_at") }}</dt>
+  <dd>{% with seconds = news.checked_at %}{% include "partials/time.html" %}{% endwith %}</dd>
+  {% endif %}
+</dl>
+{% if not news.is_new %}
+<p class="status" data-testid="up-to-date">{% with name = "ready" if news.latest else "waiting" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("update.current" if news.latest else "update.not_checked") }}</span></p>
+{% else %}
+<section class="card" aria-labelledby="new-title">
+  <h2 id="new-title">{{ t("update.new") }}</h2>
+  {% for release in news.releases %}
+  <h3><bdi dir="ltr">{{ release.tag }}</bdi></h3>
+  <ul class="plain-list">
+    {% for line in release.changes[changes_in] %}
+    <li><bdi dir="auto">{{ line }}</bdi></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ t("update.no_notes") }}</p>
+  {% endfor %}
+</section>
+<section class="card" aria-labelledby="do-title">
+  <h2 id="do-title">{{ t("update.do.title") }}</h2>
+  <ol class="steps">
+    <li>{{ t("update.do.connect") }}</li>
+    <li>
+      <p>{{ t("update.do.run") }}</p>
+      {{ copy_button("update-command", t("copy.button"), t("copy.done")) }}
+      <pre class="code-block" id="update-command" dir="ltr" tabindex="0" role="region" aria-label="{{ t("update.command") }}">{{ command }}</pre>
+    </li>
+    <li>{{ t("update.do.wait") }}</li>
+    <li>{{ t("update.do.reload") }}</li>
+  </ol>
+</section>
+<section class="card" aria-labelledby="happens-title">
+  <h2 id="happens-title">{{ t("update.happens.title") }}</h2>
+  <ol class="steps">
+    {% for step in happens %}
+    <li>{{ t("update.happens." ~ step) }}</li>
+    {% endfor %}
+  </ol>
+  <p>{{ t("update.keeps") }}</p>
+  <p>{{ t("update.fails") }}</p>
+</section>
+{% endif %}
+<div class="actions">
+  <form method="post" action="/admin/update/check">
+    <button type="submit" class="button">{{ t("update.check") }}</button>
+  </form>
+  {% if news.shows_bar %}
+  <form method="post" action="/admin/update/hide">
+    <button type="submit" class="button">{{ t("update.hide") }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

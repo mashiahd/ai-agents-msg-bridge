@@ -123,6 +123,14 @@ revocations = Table(
     Column("revoked_at", Integer, nullable=False),
 )
 
+# chats the admin deleted. Only a hash: an id can be a phone number
+forgotten_chats = Table(
+    "forgotten_chats",
+    metadata,
+    Column("id_hash", Text, primary_key=True, nullable=False),
+    Column("forgotten_at", Integer, nullable=False),
+)
+
 ai_agents = Table(
     "ai_agents",
     metadata,

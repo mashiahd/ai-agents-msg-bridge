@@ -72,6 +72,10 @@ class Inbox:
         except Exception:
             logger.exception("incoming event failed, skipped")
 
+    def forget_lookups(self) -> None:
+        """A chat was deleted. When it comes back, its name is asked for again at once."""
+        self._asked.clear()
+
     def name_groups(self) -> None:
         """Look up every group that has no name yet. Call when the API key was just saved."""
         task = asyncio.create_task(self._name_all())

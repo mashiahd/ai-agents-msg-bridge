@@ -17,6 +17,7 @@ from functions.funcs_db import create_write_engine, migrate
 from functions.funcs_ingest import apply_event
 from functions.funcs_logging import setup_logging
 from functions.funcs_login import Login
+from functions.funcs_releases import ReleaseChecker
 from functions.funcs_secrets import SecretName, save_secret
 from functions.funcs_settings import SettingName, save_setting
 from functions.funcs_tls import create_certificate
@@ -48,6 +49,9 @@ def fill(settings: Settings) -> None:
         store_login(connection, prepare_login(USERNAME, PASSWORD), now)
         save_secret(connection, SecretBox(settings.fernet_key), SecretName.WASENDER_WEBHOOK_SECRET, WEBHOOK_SECRET, now)
         save_setting(connection, SettingName.PUBLIC_HOST, HOST, now)
+        save_setting(connection, SettingName.RELEASE_LATEST, "v99.0.0", now)
+        save_setting(connection, SettingName.RELEASE_NOTES, '[{"version": "v99.0.0", "he": ["חדש"], "en": ["New"]}]', now)
+        save_setting(connection, SettingName.RELEASE_CHECKED_AT, str(now), now)
         for number, (platform, external_id, title) in enumerate(GROUPS, 1):
             chat = ChatRef(ChatType.GROUP, (external_id,), title)
             write_talk(connection, platform, chat, now)
@@ -80,7 +84,7 @@ def main(folder: Path, port: int) -> None:
     async def stay_offline(self) -> None:
         """Ask nobody about newer versions."""
 
-    Login.__init__, UpdateChecker.run = build_with_clock, stay_offline
+    Login.__init__, UpdateChecker.run, ReleaseChecker.run = build_with_clock, stay_offline, stay_offline
     uvicorn.run(
         create_app(settings), http=PatientProtocol, loop=LOOP, host="127.0.0.1", port=port, log_config=None, access_log=False,
         proxy_headers=False, ssl_certfile=settings.tls_cert_file, ssl_keyfile=settings.tls_key_file,

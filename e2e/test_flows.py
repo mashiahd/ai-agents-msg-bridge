@@ -190,3 +190,33 @@ def test_a_group_gets_a_name_of_mine(page):
     assert page.inner_text("[data-testid=own-title]") == "משפחה"
     page.goto("/admin/whatsapp/chats?state=approved")
     assert "המשפחה המורחבת" in page.inner_text("table.chats")
+
+
+def test_chats_are_deleted_from_the_list(page):
+    """A waiting one at once, an approved one after a question, and the rest together."""
+    page.goto("/admin/telegram/chats?state=approved")
+    page.click('[data-dialog-open^="forget-"]')
+    page.click('dialog[open] form[action$="/forget"] button')
+    page.wait_for_url("**done=forgotten")
+    assert page.locator("[data-testid=chats-empty]").count() == 1
+
+    page.goto("/admin/whatsapp/chats?kind=private&q=Dana")
+    before = page.locator("table.chats tbody tr").count()
+    page.locator('table.chats form[action$="/forget"] button').first.click()
+    page.wait_for_url("**done=forgotten**")
+    assert page.locator("table.chats tbody tr").count() == before - 1 and page.input_value("#q") == "Dana"
+    page.click('[data-dialog-open="forget-all"]')
+    page.click('dialog[open] form[action$="/forget-all"] button')
+    page.wait_for_url("**done=forgotten_all")
+    assert page.locator("[data-testid=chats-empty]").count() == 1
+
+
+def test_the_bar_leads_to_the_way_to_update(page):
+    page.goto("/admin/home")
+    page.click("[data-testid=update-bar]")
+    page.wait_for_url("**/admin/update")
+    assert copy(page, "update-command").endswith("/deploy/deploy.sh v99.0.0")
+    page.click('form[action$="/hide"] button')
+    page.wait_for_url("**done=update_hidden")
+    page.goto("/admin/home")
+    assert page.locator("[data-testid=update-bar]").count() == 0

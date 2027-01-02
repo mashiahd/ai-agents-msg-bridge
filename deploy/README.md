@@ -57,12 +57,12 @@ follow [Add an instance](#add-an-instance) instead.
 
 Connect to the server with SSH, and do everything in that window:
 
-1. Get the code and choose the version. `v0.16.0` is an example, the versions are listed on GitHub under
+1. Get the code and choose the version. `v0.17.0` is an example, the versions are listed on GitHub under
    *Tags*:
    ```
    sudo git clone https://github.com/mashiahd/ai-agents-msg-bridge.git /opt/ai-agents-msg-bridge
    cd /opt/ai-agents-msg-bridge
-   sudo git checkout v0.16.0
+   sudo git checkout v0.17.0
    ```
    What these do: [Choosing the version](#choosing-the-version).
 2. Install:
@@ -92,7 +92,7 @@ If a step fails, the installer says why. Fix it and run the same command again: 
 ## Choosing the version
 
 `git clone` brings the whole project with **every** version of it, kept in the hidden folder `.git`.
-`git checkout v0.16.0` puts the files of exactly that version into the folder. It downloads nothing.
+`git checkout v0.17.0` puts the files of exactly that version into the folder. It downloads nothing.
 `install.sh` then installs what is in the folder at that moment.
 
 So you install a version that was tested, you know what you have, and you can go back. Git answers with a
@@ -195,7 +195,7 @@ Do these steps once for each instance, one instance at a time.
    ```
    sudo git clone https://github.com/mashiahd/ai-agents-msg-bridge.git /opt/ai-agents-msg-bridge-<name>
    cd /opt/ai-agents-msg-bridge-<name>
-   sudo git checkout v0.16.0
+   sudo git checkout v0.17.0
    sudo deploy/install.sh
    ```
    The installer suggests the next free port and refuses one that another instance uses. Never copy `.env`
@@ -260,7 +260,7 @@ On the app server, to the latest version:
 sudo /opt/ai-agents-msg-bridge/deploy/deploy.sh
 ```
 
-or to one you choose, for example `sudo /opt/ai-agents-msg-bridge/deploy/deploy.sh v0.16.0`.
+or to one you choose, for example `sudo /opt/ai-agents-msg-bridge/deploy/deploy.sh v0.17.0`.
 
 It does everything by itself:
 
@@ -306,6 +306,36 @@ sudo -u msgbridge-instance1 .venv/bin/python -m functions.funcs_backup
 
 It is stored in `data/backups/`. Copy it off the server together with the saved `.env` and the backup
 passphrase: without the passphrase it cannot be opened.
+
+## Ban whoever guesses the password (optional)
+
+The app already makes wrong tries wait. With fail2ban the server can also close the port to that address. **Only
+without Cloudflare**: behind it the connection comes from Cloudflare, and a ban would lock out everybody. Use the
+rule of the page **Firewall rules** there instead.
+
+`/etc/fail2ban/filter.d/msg-bridge.conf`:
+
+```
+[Definition]
+failregex = admin login refused: wrong(_code)?, from <HOST>$
+datepattern = \[%%d/%%m/%%y %%H:%%M:%%S\]
+```
+
+`/etc/fail2ban/jail.d/msg-bridge.conf`, with the folder and the ports of your installation:
+
+```
+[msg-bridge]
+enabled = true
+filter = msg-bridge
+logpath = /opt/ai-agents-msg-bridge/logs/app.log
+port = 443,8000
+maxretry = 10
+findtime = 10m
+bantime = 1h
+```
+
+Check it with `sudo fail2ban-regex /opt/ai-agents-msg-bridge/logs/app.log msg-bridge`, then `sudo systemctl
+reload fail2ban`. Banned yourself? `sudo fail2ban-client set msg-bridge unbanip <address>`.
 
 ## Restore on a new server
 

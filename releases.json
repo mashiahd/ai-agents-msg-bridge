@@ -1,0 +1,35 @@
+[
+  {
+    "version": "v0.17.0",
+    "he": [
+      "סרגל בראש המסך כשיוצאת גרסה חדשה, ועמוד שמסביר מה חדש ואיך מעדכנים.",
+      "אפשר למחוק צ׳אטים מהרשימה: ממתינים, מאושרים או מוחרגים. הם חוזרים ל\"ממתינים\" כשמגיעה הודעה חדשה.",
+      "בעמוד \"מערכת\" יש רשימה של מה מוגדר ומה עוד חסר."
+    ],
+    "en": [
+      "A bar on top when a new version is out, and a page that says what is new and how to update.",
+      "Chats can be deleted from the list: waiting, approved or excluded. They come back to Pending with the next message.",
+      "The System page lists what is set up and what is still missing."
+    ]
+  },
+  {
+    "version": "v0.16.0",
+    "he": [
+      "שם הקהילה מופיע ליד שם הקבוצה.",
+      "אפשר לתת לכל קבוצה שם משלך."
+    ],
+    "en": [
+      "A group shows the community it belongs to.",
+      "You can give every group a name of your own."
+    ]
+  },
+  {
+    "version": "v0.15.0",
+    "he": [
+      "סוכנים יכולים לשלוח תמונות וקבצים."
+    ],
+    "en": [
+      "Agents can send pictures and files."
+    ]
+  }
+]

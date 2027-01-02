@@ -50,6 +50,10 @@ class SettingName(StrEnum):
     WAF_AGENTS = "waf_agents"
     WAF_WEBHOOKS = "waf_webhooks"
     OTP_REMINDER = "otp_reminder"
+    RELEASE_LATEST = "release_latest"
+    RELEASE_NOTES = "release_notes"
+    RELEASE_CHECKED_AT = "release_checked_at"
+    RELEASE_HIDDEN = "release_hidden"
     TELETHON_LATEST = "telethon_latest"
     TELETHON_CHECKED_AT = "telethon_checked_at"
     TELETHON_TOLD = "telethon_told"
@@ -63,6 +67,7 @@ _SEVERITIES = re.compile(r"(info)?(,?\bwarning)?(,?\bcritical)?")  # empty: noth
 _EMAIL = re.compile(r"(?=.{3,254}\Z)[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 _CLOCK = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")
 _STALE_HOURS = re.compile(r"[1-9][0-9]?|1[0-5][0-9]|16[0-8]")  # up to a week
+_TAG = re.compile(r"v[0-9]{1,4}(\.[0-9]{1,4}){2}")
 _VERSION = re.compile(r"[0-9.]{1,40}")
 _NETWORKS = re.compile(r"[0-9a-fA-FS:./\n]{0,12000}")  # checked by models.networks.parse_networks
 _FORMATS = {
@@ -103,6 +108,10 @@ _FORMATS = {
     SettingName.WAF_AGENTS: _NETWORKS,
     SettingName.WAF_WEBHOOKS: _NETWORKS,
     SettingName.OTP_REMINDER: _ON_OFF,
+    SettingName.RELEASE_LATEST: _TAG,
+    SettingName.RELEASE_NOTES: re.compile(r"(?s)\[.{0,60000}\]"),  # see funcs_releases.clean_notes
+    SettingName.RELEASE_CHECKED_AT: _EPOCH,
+    SettingName.RELEASE_HIDDEN: _TAG,
     SettingName.TELETHON_LATEST: _VERSION,
     SettingName.TELETHON_CHECKED_AT: _EPOCH,
     SettingName.TELETHON_TOLD: _VERSION,

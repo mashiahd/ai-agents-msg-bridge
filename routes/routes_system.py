@@ -9,11 +9,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import Connection
 
 from functions.funcs_pages import page_by_key
+from functions.funcs_setup import read_setup
 from functions.funcs_settings import SettingName, is_valid_setting, read_settings, save_setting
 from functions.funcs_system import NoRoom, compact, read_size
 from functions.funcs_transcript import DEFAULT_MY_NAME
 from functions.funcs_ui import known, read_database, render_page
 from functions.funcs_updates import read_library
+from functions.funcs_version import VERSION
 from functions.funcs_writer import QueueClosed, QueueFull
 
 PAGE = page_by_key("system")
@@ -54,9 +56,9 @@ async def _system_page(
     path = request.app.state.settings.database_path
 
     def query(connection: Connection) -> tuple:
-        return read_settings(connection), read_library(connection), read_size(connection, path)
+        return read_settings(connection), read_library(connection), read_size(connection, path), read_setup(connection)
 
-    stored, library, size = await read_database(request, query)
+    stored, library, size, setup = await read_database(request, query)
     name = stored.get(SettingName.MY_DISPLAY_NAME, DEFAULT_MY_NAME)
     medians = request.app.state.agent_gate.steps.medians()
     return render_page(
@@ -66,7 +68,7 @@ async def _system_page(
         speeds=[(step, None if value is None else f"{value:.1f}") for step, value in medians.items()],
         sizes=[(part, *_readable(getattr(size, f"{part}_bytes"))) for part in ("file", "wal", "free")],
         tables=[(table.name, *_readable(table.bytes)) for table in size.tables],
-        last_purge=request.app.state.purger.last, library=library,
+        last_purge=request.app.state.purger.last, library=library, setup=setup, version=f"v{VERSION}",
         done=done, error=error, busy=busy,
     )  # fmt: skip
 

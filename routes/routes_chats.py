@@ -15,6 +15,7 @@ from functions.funcs_chats import (
     ChatNotFound, Problem, accept_chat, alias_problem, approve_chat, count_chats, exclude_chat, exclude_waiting, find_decided, get_chat,
     is_discovery_locked, list_categories, list_chats, set_discovery_lock, suggest_form,
 )  # fmt: skip
+from functions.funcs_forget import forget_all, forget_chat
 from functions.funcs_pages import page_by_key
 from functions.funcs_people import list_members
 from functions.funcs_secrets import SecretName, secret_status
@@ -45,6 +46,8 @@ class ListDone(StrEnum):
 
     LOCKED = "locked"
     UNLOCKED = "unlocked"
+    FORGOTTEN = "forgotten"
+    FORGOTTEN_ALL = "forgotten_all"
 
 
 class ChatDone(StrEnum):
@@ -266,6 +269,50 @@ def _add_platform(platform: Platform) -> None:
             return back_to(back, chat_id, q, kind, number)
         return RedirectResponse(f"{page.path}/{chat_id}?done={ChatDone.EXCLUDED}", status_code=303)
 
+    async def forget(
+        request: Request,
+        chat_id: ChatId,
+        state: Annotated[str, Form()] = "",
+        q: Annotated[str, Form()] = "",
+        kind: Annotated[str, Form()] = "",
+        number: Annotated[str, Form(alias="page")] = "1",
+    ) -> Response:
+        """Delete a chat from the list with everything in it. A new message brings it back as a new one."""
+        expected = known(ChatState, state)
+        if expected is None:
+            raise HTTPException(422)
+        try:
+            await request.app.state.write_queue.execute(
+                "forget chat", lambda connection: forget_chat(connection, platform, chat_id, expected, int(time.time()))
+            )
+        except ChatNotFound:
+            return render_page(request, page, "chat_missing.html", 404)
+        except (QueueFull, QueueClosed):
+            return await list_page(request, expected, busy=True)
+        _after_forget(request)
+        search, chosen, target = list_filters(q, kind, number)
+        values = {"state": expected.value, "done": ListDone.FORGOTTEN.value} | ({"kind": chosen.value} if chosen else {}) | ({"q": search} if search else {})
+        return RedirectResponse(f"{page.path}?{urlencode(values | ({'page': target} if target > 1 else {}))}", status_code=303)
+
+    async def forget_list(request: Request, state: Annotated[str, Form()] = "") -> Response:
+        """Delete every waiting or every excluded chat from the list."""
+        chosen = known(ChatState, state)
+        if chosen not in (ChatState.PENDING, ChatState.EXCLUDED):
+            raise HTTPException(422)
+        try:
+            await request.app.state.write_queue.execute(
+                "forget chats", lambda connection: forget_all(connection, platform, chosen, int(time.time()))
+            )
+        except (QueueFull, QueueClosed):
+            return await list_page(request, chosen, busy=True)
+        _after_forget(request)
+        return RedirectResponse(f"{page.path}?state={chosen}&done={ListDone.FORGOTTEN_ALL}", status_code=303)
+
+    def _after_forget(request: Request) -> None:
+        """Names of groups are asked for again when they come back."""
+        if inbox := getattr(request.app.state, "inbox", None):
+            inbox.forget_lookups()
+
     async def check_alias(request: Request, chat_id: ChatId, alias: str = "") -> HTMLResponse:
         """Say whether this chat could take the alias being typed."""
 
@@ -286,6 +333,8 @@ def _add_platform(platform: Platform) -> None:
         ("POST", "/{chat_id}/approve", approve),
         ("POST", "/{chat_id}/accept", accept),
         ("POST", "/{chat_id}/exclude", exclude),
+        ("POST", "/{chat_id}/forget", forget),
+        ("POST", "/forget-all", forget_list),
         ("GET", "/{chat_id}/alias-check", check_alias),
     ):
         router.add_api_route(

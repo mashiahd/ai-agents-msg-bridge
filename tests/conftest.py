@@ -30,8 +30,9 @@ def restore_logging():
 
 @pytest.fixture(autouse=True)
 def no_library_check(monkeypatch):
-    """Starting the app must not ask PyPI. Tests of the check call it themselves."""
+    """Starting the app must not ask PyPI or GitHub. Tests of the check call it themselves."""
     monkeypatch.setattr("app.UpdateChecker.run", lambda _: asyncio.sleep(0))
+    monkeypatch.setattr("app.ReleaseChecker.run", lambda _: asyncio.sleep(0))
 
 
 @pytest.fixture

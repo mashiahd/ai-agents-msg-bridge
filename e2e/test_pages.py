@@ -11,7 +11,7 @@ AXE = (files("axe_playwright_python") / "axe.min.js").read_text(encoding="utf-8"
 ADDRESSES = [
     *(page.path for page in PAGES),
     "/admin/whatsapp/chats?state=approved", "/admin/whatsapp/chats/1", "/admin/whatsapp/chats/1/preview", "/admin/whatsapp/chats/4",
-    "/admin/agents/new", "/admin/playground?agent=all", "/admin/waf?plan=paid", "/admin/whatsapp/provider?provider=greenapi", "/admin/confirm?back=/admin/agents",
+    "/admin/agents/new", "/admin/playground?agent=all", "/admin/waf?plan=paid", "/admin/update", "/admin/whatsapp/chats?state=excluded", "/admin/whatsapp/provider?provider=greenapi", "/admin/confirm?back=/admin/agents",
 ]  # fmt: skip
 LOOKS = [("he", "light", 1280), ("en", "dark", 1280), ("he", "dark", 320), ("en", "light", 320)]
 TOO_SMALL = """() => [...document.querySelectorAll("a, button, input, select, textarea, summary")].filter((element) => {

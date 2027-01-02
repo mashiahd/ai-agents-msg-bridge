@@ -29,6 +29,7 @@ from functions.funcs_crypto import SecretBox
 from functions.funcs_db import create_read_engine, create_write_engine, is_known_revision, migrate, read_revision
 from functions.funcs_ingest import replay_revocations
 from functions.funcs_retention import purge_messages, truncate_wal
+from functions.funcs_forget import replay_forgotten
 from functions.funcs_secrets import SecretName, read_secret
 from functions.funcs_settings import SettingName, read_settings, save_setting
 from functions.funcs_terminal import give_up, good
@@ -59,6 +60,7 @@ _OWN_SETTINGS = (
     SettingName.PROXY_CLOUDFLARE, SettingName.CLOUDFLARE_RANGES, SettingName.CLOUDFLARE_RANGES_AT,
     SettingName.WASENDER_TESTED_AT, SettingName.GREENAPI_STATE, SettingName.GREENAPI_STATE_AT,
     SettingName.BACKUP_DOWNLOADED_AT, SettingName.RESTORED_AT, SettingName.OTP_REMINDER,
+    SettingName.RELEASE_LATEST, SettingName.RELEASE_NOTES, SettingName.RELEASE_CHECKED_AT, SettingName.RELEASE_HIDDEN,
 )  # fmt: skip
 
 # how this server warns and whom its firewall lets in: a new server takes these from the backup, together with the secrets they need
@@ -305,6 +307,7 @@ def carry_over(current: Connection, restored: Connection) -> None:
     now = int(time.time())
     save_setting(restored, SettingName.RESTORED_AT, str(now), now)
 
+    replay_forgotten(current, restored)
     ids: dict[int, list[str]] = {}
     for row in current.execute(select(chat_identities)):
         ids.setdefault(row.chat_id, []).append(row.external_id)

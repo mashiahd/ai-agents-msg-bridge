@@ -340,7 +340,9 @@ def test_sending_is_a_choice_for_whatsapp_only(ui, add, read_engine, platform):
 
 
 def waiting_actions(html, chat_id):
-    return [form["action"] for form in Document(html).tags("form") if f"/{chat_id}/" in form.get("action", "")]
+    """The decisions offered for a chat. Deleting it is none."""
+    actions = [form.get("action", "") for form in Document(html).tags("form")]
+    return [action for action in actions if f"/{chat_id}/" in action and not action.endswith("/forget")]
 
 
 def test_one_click_starts_listening(ui, add, platform, read_engine):

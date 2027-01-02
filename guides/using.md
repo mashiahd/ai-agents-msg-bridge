@@ -80,6 +80,11 @@ and number of messages are kept, never the messages.
 
 A message that somebody deletes in WhatsApp or Telegram is deleted here too.
 
+**Delete** removes a chat from the list, whatever you decided about it: its messages, its settings and what is
+known about it. It is not a block. When a new message arrives, the chat comes back to **Pending** and you decide
+again. To keep a chat away for good, exclude it. The lists of waiting and of excluded chats can also be emptied
+in one click. While the list is locked, deleted chats do not come back.
+
 ## 4. Create an agent
 
 **AI agents > Create agent**: choose the platforms and categories it may read, and how often it may ask. The
@@ -132,6 +137,14 @@ is gone. You need the backup passphrase to open it, and it was shown only once.
 After a restore, sending is off for every chat. Check the alias and the number of each chat, then allow
 it again. More: [Backup by hand](../deploy/README.md#backup-by-hand),
 [Restore on a new server](../deploy/README.md#restore-on-a-new-server).
+
+## 8. Updates
+
+Once a day the app asks GitHub whether a newer version is out. Nothing about your server is sent. When there is
+one, a bar on top of every page says so. It opens a page with what is new, the command to run on the server, and
+what happens then. The app never updates itself.
+
+**System** lists what is set up and what is still missing.
 
 ## When something is wrong
 

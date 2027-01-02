@@ -1337,3 +1337,40 @@ a.chat-name {
 [dir="rtl"] .input[dir="auto"]:placeholder-shown {
   direction: rtl;
 }
+
+/* a newer version is out: one line above everything */
+.update-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-target);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  text-align: center;
+}
+
+.plain-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+  list-style: disc;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.card > .rows {
+  inline-size: 100%;
+}
+
+.card + .actions {
+  margin-block-start: var(--space-4);
+}

@@ -27,6 +27,7 @@ from functions.funcs_notify import LastSend
 from functions.funcs_pages import PAGES, page_by_key
 from functions.funcs_retention import Purger
 from functions.funcs_telegram import LoginProblem, TelegramState, TelegramStatus
+from functions.funcs_version import VERSION
 from functions.funcs_waf import PROVIDERS, Plan, login_limit
 from functions.funcs_watchdog import ConnectorState, ConnectorView
 from functions.funcs_writer import WriteQueue
@@ -44,7 +45,7 @@ DEFAULT_PATH = "/admin/home"
 TECHNICAL_TEXTS = {
     "/webhook/wasender", "messages.upsert", "messages.delete", "messages.update", "groups.upsert", "groups.update",
 }  # fmt: skip
-TECHNICAL_TEXTS |= {*(login_limit(plan, "") for plan in Plan), *(provider.name for provider in PROVIDERS), "↗", "Nginx", "console.green-api.com"}
+TECHNICAL_TEXTS |= {*(login_limit(plan, "") for plan in Plan), *(provider.name for provider in PROVIDERS), "↗", "Nginx", "console.green-api.com", f"v{VERSION}"}
 TECHNICAL_TEXTS |= {"203.0.113.7\n198.51.100.0/24"}
 # pages a person may open from here, each in a new tab
 OUTSIDE_LINKS = {*(provider.url for provider in PROVIDERS), "https://my.telegram.org", "https://console.green-api.com"}

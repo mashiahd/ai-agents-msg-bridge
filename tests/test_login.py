@@ -542,3 +542,22 @@ def test_a_page_that_refreshes_itself_does_not_keep_a_login_alive(browser, clock
     clock.now += DAY + 1
     asked = browser.get("/admin/home/live", **{"HX-Request": "true"})
     assert asked.status_code == 401 and asked.headers["HX-Redirect"].startswith(LOGIN)
+
+
+def test_the_log_line_matches_the_published_fail2ban_filter():
+    """deploy/README.md tells people to ban by this line."""
+    import logging
+    import re
+    from pathlib import Path
+
+    from functions.funcs_logging import DATE_FORMAT, LINE_FORMAT, PrivateFormatter
+
+    guide = (Path(__file__).parents[1] / "deploy" / "README.md").read_text(encoding="utf-8")
+    pattern = re.search(r"failregex = (.+)", guide)[1].replace("<HOST>", r"(?P<host>\S+)")
+    source = (Path(__file__).parents[1] / "routes" / "routes_login.py").read_text(encoding="utf-8")
+    assert '"admin login refused: %s, from %s"' in source
+    record = logging.LogRecord("x", logging.WARNING, "x", 1, "admin login refused: %s, from %s", ("wrong", "203.0.113.9"), None)
+    record.request_id = "-"
+    line = PrivateFormatter(LINE_FORMAT, DATE_FORMAT).format(record)
+    assert re.search(pattern, line)["host"] == "203.0.113.9"
+    assert re.search(r"\[\d\d/\d\d/\d\d \d\d:\d\d:\d\d\]", line) and DATE_FORMAT == "%d/%m/%y %H:%M:%S"

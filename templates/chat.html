@@ -152,4 +152,9 @@
   {% endif %}
 </section>
 {% endif %}
+<section class="card" aria-labelledby="forget-title" id="forget">
+  <h2 id="forget-title">{{ t("forget.title") }}</h2>
+  <p>{{ t("forget.approved" if chat.state == "approved" else "forget.explain") }}</p>
+  {{ confirm("forget-dialog", t("forget.confirm").format(name="\u2068" ~ name ~ "\u2069"), t("forget.approved" if chat.state == "approved" else "forget.explain"), url ~ "/forget", t("forget.submit"), t("common.cancel"), {"state": chat.state}) }}
+</section>
 {% endblock %}

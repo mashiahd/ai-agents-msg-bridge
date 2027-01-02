@@ -9,6 +9,28 @@
 {% if error %}
 <p class="message message-error" role="alert">{{ t(error) }}</p>
 {% endif %}
+<section class="card" aria-labelledby="setup-title" data-testid="setup">
+  <h2 id="setup-title">{{ t("setup.title") }}</h2>
+  <ul class="rows">
+    {% for item in setup %}
+    <li class="row" data-testid="setup-{{ item.key }}-{{ "done" if item.is_done else "missing" }}">
+      {% with name = "ready" if item.is_done else "waiting" if item.is_optional else "missing" %}{% include "partials/icon.html" %}{% endwith %}
+      <div class="row-text">
+        <span>{{ t("setup." ~ item.key) }}</span>
+        <span class="chat-type">{{ t("setup.done" if item.is_done else "setup.optional" if item.is_optional else "setup.missing") }}</span>
+      </div>
+      {% if not item.is_done %}
+      <a class="button" href="{{ item.path }}" aria-label="{{ t("setup.go_to").format(what=t("setup." ~ item.key)) }}">{{ t("setup.go") }}</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="card" aria-labelledby="version-title">
+  <h2 id="version-title">{{ t("setup.version") }}</h2>
+  <p><bdi dir="ltr">{{ version }}</bdi></p>
+  <a class="button" href="/admin/update">{{ t("update.title") }}</a>
+</section>
 <section class="card" aria-labelledby="name-title">
   <h2 id="name-title">{{ t("system.name.title") }}</h2>
   <form class="stack" method="post" action="{{ page.path }}/name">

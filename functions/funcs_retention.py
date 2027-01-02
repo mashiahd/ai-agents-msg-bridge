@@ -9,7 +9,7 @@ from sqlalchemy import Connection, Engine, delete, select
 
 from functions.funcs_account import delete_old_sessions
 from functions.funcs_writer import QueueClosed, WriteQueue
-from models.tables import chats, messages, revocations, sent_messages
+from models.tables import chats, forgotten_chats, messages, revocations, sent_messages
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ def purge_messages(connection: Connection, now_ms: int) -> int:
         .where(messages.c.timestamp < now_ms - chats.c.retention_days * DAY_MS)
     )
     connection.execute(delete(revocations).where(revocations.c.revoked_at < now_ms - KEEP_REVOCATIONS_DAYS * DAY_MS))
+    connection.execute(delete(forgotten_chats).where(forgotten_chats.c.forgotten_at < now_ms // 1000 - KEEP_REVOCATIONS_DAYS * 86_400))
     delete_old_sessions(connection, now_ms // 1000)
     connection.execute(delete(sent_messages).where(sent_messages.c.sent_at < now_ms - KEEP_SENT_DAYS * DAY_MS))
     return connection.execute(delete(messages).where(messages.c.id.in_(expired))).rowcount

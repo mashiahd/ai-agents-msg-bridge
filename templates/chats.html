@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
 {% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
 {% block content %}
 <div class="page-title">
@@ -7,6 +8,9 @@
 </div>
 <p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
 {% include "partials/messages.html" %}
+{% if done and done.startswith("forgotten") and locked %}
+<p class="message message-warning">{{ t("forget.locked") }} <a href="#lock-title">{{ t("lock.title") }}</a></p>
+{% endif %}
 {% include "partials/decision.html" %}
 <nav class="tabs" aria-label="{{ t("chats.tabs") }}">
   {% for choice, count in counts.items() %}
@@ -69,10 +73,25 @@
         {% with seconds = chat.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}
         {% elif column == "seen" %}
         {{ t("chats.time") if chat.seen_count == 1 else t("chats.times").format(count=chat.seen_count) }}
-        {% elif state == "pending" %}
+        {% else %}
+        <div class="row-actions">
+        {% if state == "pending" %}
         {% with back = "list" %}{% include "partials/decide.html" %}{% endwith %}
         {% else %}
         <a class="button" href="{{ page.path }}/{{ chat.id }}" aria-label="{{ t("chats.edit_named").format(name=name_of(chat)) }}">{{ t("chats.edit") }}</a>
+        {% endif %}
+        {% set where = {"state": state, "q": q, "kind": kind or "", "page": result.page} %}
+        {% if state == "approved" %}
+        {{ confirm("forget-" ~ chat.id, t("forget.confirm").format(name="\u2068" ~ name_of(chat) ~ "\u2069"), t("forget.approved"), page.path ~ "/" ~ chat.id ~ "/forget", t("forget.submit"), t("common.cancel"), where) }}
+        {% else %}
+        <form method="post" action="{{ page.path }}/{{ chat.id }}/forget">
+          {% for field, value in where.items() %}
+          <input type="hidden" name="{{ field }}" value="{{ value }}">
+          {% endfor %}
+          <button type="submit" class="button" aria-label="{{ t("forget.named").format(name=name_of(chat)) }}">{{ t("forget.submit") }}</button>
+        </form>
+        {% endif %}
+        </div>
         {% endif %}
       </td>
       {% endif %}
@@ -95,6 +114,13 @@
   {% endif %}
   {% endif %}
 </div>
+{% endif %}
+{% if counts[state] and state != "approved" %}
+<section class="card" aria-labelledby="forget-title" data-testid="forget-all">
+  <h2 id="forget-title">{{ t("forget.all.title." ~ state) }}</h2>
+  <p>{{ t("forget.all.about." ~ state) }}</p>
+  {{ confirm("forget-all", t("forget.all.confirm." ~ state).format(count=counts[state]), t("forget.all.about." ~ state), page.path ~ "/forget-all", t("forget.all.submit"), t("common.cancel"), {"state": state}) }}
+</section>
 {% endif %}
 {% if result.pages > 1 %}
 <nav class="pagination" aria-label="{{ t("chats.pagination.label") }}">

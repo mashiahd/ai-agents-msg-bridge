@@ -50,6 +50,7 @@ def render_page(request: Request, page: Page, template: str, status_code: int = 
         page=page,
         groups=[(group, [item for item in PAGES if item.group is group]) for group in PageGroup],
         otp_missing=_otp_missing(request, page),
+        new_version=_new_version(request),
         **context,
     )
     return HTMLResponse(html, status_code)
@@ -59,6 +60,12 @@ def _otp_missing(request: Request, page: Page) -> bool:
     """Say whether to remind of the second step. Not on the page that turns it on."""
     session = getattr(request.state, "session", None)
     return session is not None and not session.otp_on and session.remind_otp and page.key != "security"
+
+
+def _new_version(request: Request) -> str | None:
+    """Return the version to tell about on top of every page."""
+    checker = getattr(request.app.state, "releases", None)
+    return checker.news.latest if checker and checker.news.shows_bar else None
 
 
 def render_plain(request: Request, template: str, status_code: int = 200, **context: Any) -> HTMLResponse:

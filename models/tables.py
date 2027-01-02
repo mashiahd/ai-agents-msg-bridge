@@ -114,6 +114,19 @@ messages = Table(
     sqlite_autoincrement=True,
 )
 
+# chats that wait for a decision: their last message, for the admin only
+waiting_messages = Table(
+    "waiting_messages",
+    metadata,
+    Column("chat_id", ForeignKey("chats.id", ondelete="CASCADE"), primary_key=True, nullable=False),
+    Column("external_msg_id", Text, nullable=False),
+    Column("timestamp", Integer, nullable=False),
+    Column("from_me", Integer, nullable=False),
+    Column("sender_name", Text),
+    Column("msg_type", Text, nullable=False),
+    Column("text", Text),
+)
+
 revocations = Table(
     "revocations",
     metadata,

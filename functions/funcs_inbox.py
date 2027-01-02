@@ -15,7 +15,7 @@ from functions.funcs_ingest import Outcome, apply_event
 from functions.funcs_whatsapp import Account, fetch_group, read_account
 from functions.funcs_writer import QueueClosed, QueueFull, WriteQueue
 from integrations.integration_greenapi import GreenAccount
-from models.events import NormalizedEvent, Platform
+from models.events import GroupInfo, NormalizedEvent, Platform
 
 logger = logging.getLogger(__name__)
 
@@ -109,9 +109,29 @@ class Inbox:
         if not account or (has_name and isinstance(account, GreenAccount)):  # GREEN-API never tells the community
             return
         self._asked = {name: at for name, at in self._asked.items() if now - at < ASK_AGAIN_SECONDS} | {group_id: now}
+        await self._ask(account, group_id)
+
+    async def _ask(self, account: Account, group_id: str) -> GroupInfo | None:
+        """Ask, and store what was answered."""
         if info := await fetch_group(self._client, account, group_id):
             job = partial(store_group, platform=Platform.WHATSAPP, group_id=group_id, info=info, now=int(time.time()))
             await self._queue.execute("group name", job)
+        return info
+
+    async def ask_group(self, group_id: str) -> str:
+        """Ask now, because the admin wants to know. Returns what came out of it in one word."""
+        account = await asyncio.to_thread(self._read_account)
+        if not account:
+            return "no_key"
+        async with self._one_lookup:
+            info = await self._ask(account, group_id)
+        if info is None:
+            return "no_answer"
+        if info.community:
+            return "found"
+        if isinstance(account, GreenAccount):
+            return "never"
+        return "unnamed" if info.has_community else "none"
 
     def _read_account(self) -> Account | None:
         """Read the account of the provider in use."""

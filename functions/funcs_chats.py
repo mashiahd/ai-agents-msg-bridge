@@ -8,6 +8,7 @@ from enum import StrEnum
 from sqlalchemy import Connection, Row, case, delete, func, or_, select, update
 
 from functions.funcs_settings import SettingName, read_settings, save_setting
+from functions.funcs_waiting import drop_waiting
 from models.events import ChatState, ChatType, GroupInfo, IdentifierType, Platform
 from models.tables import chat_identities, chat_members, chats, contact_identities, contacts, messages
 
@@ -314,6 +315,7 @@ def approve_chat(connection: Connection, platform: Platform, chat_id: int, form:
     found = {name: problem for name, problem in problems.items() if problem}
     if found:
         raise ChatFormError(found)
+    drop_waiting(connection, chat_id)
     connection.execute(
         update(chats)
         .where(chats.c.id == chat_id)
@@ -339,6 +341,7 @@ def _title_problem(name: str) -> Problem | None:
 def exclude_chat(connection: Connection, platform: Platform, chat_id: int) -> int:
     """Exclude a chat, free its alias and delete its stored messages. Returns how many were deleted."""
     get_chat(connection, platform, chat_id)
+    drop_waiting(connection, chat_id)
     connection.execute(
         update(chats)
         .where(chats.c.id == chat_id)

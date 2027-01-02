@@ -36,6 +36,7 @@
           <a class="chat-name" href="/admin/{{ chat.platform }}/chats/{{ chat.id }}"><bdi dir="auto">{{ name_of(chat) }}</bdi></a>
           {% include "partials/chat_kind.html" %}
           <span class="chat-type">{% with seconds = chat.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}</span>
+          {% include "partials/last_message.html" %}
         </div>
         {% with back = "home" %}{% include "partials/decide.html" %}{% endwith %}
       </li>

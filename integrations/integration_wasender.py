@@ -35,12 +35,13 @@ async def fetch_group(client: httpx2.AsyncClient, api_key: str, group_id: str) -
     if data is None:
         return None
     community, parent = _name(data.get("linkedParentSubject")), data.get("linkedParent")
+    logger.info("Wasender group lookup: %s", "has a community" if community or parent else "names no community")
     if not community and isinstance(parent, str) and parent != group_id:
         found = await _fetch_metadata(client, api_key, parent)
         if found is None:
-            return GroupInfo(_name(data.get("subject")))  # it has one, and we ask for the name another time
+            return GroupInfo(_name(data.get("subject")), has_community=True)  # we ask for the name another time
         community = _name(found.get("subject"))
-    return GroupInfo(_name(data.get("subject")), community, knows_community=True)
+    return GroupInfo(_name(data.get("subject")), community, has_community=bool(community or parent), knows_community=True)
 
 
 def _name(value: object) -> str | None:

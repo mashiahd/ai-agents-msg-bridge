@@ -1,0 +1,9 @@
+{# The last message of a chat that waits. `waiting`: by chat id. One span inside: the box cuts lines and would drop the spaces. #}
+{% set last = waiting.get(chat.id) %}
+{% if last %}
+<p class="last-message" data-testid="last-message"><span>
+  {%- if last.from_me %}<b>{{ t("waiting.me") }}</b>: {% elif last.sender_name %}<b><bdi dir="auto">{{ last.sender_name }}</bdi></b>: {% endif -%}
+  {%- if last.msg_type != "text" %}[{{ t("waiting.kind." ~ last.msg_type) }}] {% endif -%}
+  {%- if last.text %}<bdi dir="auto">{{ last.text }}</bdi>{% endif -%}
+</span></p>
+{% endif %}

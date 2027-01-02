@@ -15,6 +15,7 @@ from models.events import (
     ChatRef, ChatType, IdentifierType, MessageType, NormalizedChatTitle, NormalizedEdit, NormalizedMessage,
     NormalizedRevoke, Person, Platform, Quote,
 )  # fmt: skip
+from models.tables import waiting_messages
 from models.tables import chat_identities, chats, contact_identities, contacts, messages, revocations
 
 WA = Platform.WHATSAPP
@@ -63,15 +64,18 @@ def files_contain(path, text):
     return any(text.encode() in file.read_bytes() for file in path.parent.iterdir())
 
 
-def test_a_new_chat_becomes_pending_without_any_content(write_engine, database):
+def test_a_waiting_chat_keeps_its_last_message_and_nothing_else(write_engine, database):
     with write_engine.begin() as db:
         first = apply_event(db, message(), NOW)
-        second = apply_event(db, message("m2", timestamp_ms=NOW + 5, quote=Quote("m1", MessageType.TEXT, RONIT, SECRET)), NOW + 5)
+        quote = Quote("m0", MessageType.TEXT, RONIT, "quoted words")
+        second = apply_event(db, message("m2", timestamp_ms=NOW + 5, text="newest", quote=quote, media_meta={"url": "u"}), NOW + 5)
         chat = db.execute(select(chats)).one()
         assert (chat.state, chat.seen_count, chat.last_seen_at, chat.last_sender_name) == ("pending", 2, NOW + 5, "Ronit")
         assert (count(db, messages), count(db, contacts)) == (0, 0)
+        [last] = db.execute(select(waiting_messages)).all()
+        assert (last.external_msg_id, last.sender_name, last.text) == ("m2", "Ronit", "newest")
         assert (first.new_group, second.new_group) == ("111@g.us", None)
-    assert not files_contain(database, SECRET)
+    assert not files_contain(database, "quoted words")
 
 
 def test_an_excluded_chat_stores_nothing(write_engine, database):
@@ -173,9 +177,14 @@ def test_a_new_message_may_reuse_the_id_of_an_old_deletion(db):
 
 
 def test_a_deletion_is_only_remembered_for_chats_that_may_store(db):
-    apply_event(db, message(), NOW)  # makes it pending
+    chat_id = approved(db)
+    exclude_chat(db, WA, chat_id)
     apply_event(db, NormalizedRevoke(WA, GROUP, "m1"), NOW)
     assert db.scalar(select(func.count()).select_from(revocations)) == 0
+    other = ChatRef(ChatType.GROUP, ("222@g.us",))
+    apply_event(db, message(chat=other), NOW)  # it waits, and keeps its last message
+    apply_event(db, NormalizedRevoke(WA, other, "m1"), NOW)
+    assert db.scalar(select(func.count()).select_from(revocations)) == 1
 
 
 def test_edits_and_revokes_stay_in_their_own_chat(db):

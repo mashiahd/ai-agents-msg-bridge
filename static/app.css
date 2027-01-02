@@ -1374,3 +1374,17 @@ a.chat-name {
 .card + .actions {
   margin-block-start: var(--space-4);
 }
+
+/* the last message of a chat that waits: two lines at most */
+.last-message {
+  display: -webkit-box;
+  max-inline-size: var(--size-reading);
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

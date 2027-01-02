@@ -64,7 +64,7 @@ Update to the latest version, or to one you choose:
 
 ```
 sudo deploy/deploy.sh
-sudo deploy/deploy.sh v0.17.0
+sudo deploy/deploy.sh v0.18.0
 ```
 
 Remove the instance with all its data. It asks you to type `remove` first:

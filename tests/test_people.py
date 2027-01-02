@@ -1,5 +1,6 @@
 """A chat is a person or a group. In an approved group everybody who wrote is known, and can be given a name."""
 
+import re
 import sqlite3
 
 import pytest
@@ -73,8 +74,10 @@ def test_a_group_is_never_shown_as_the_person_who_wrote(ui, write_engine):
         write(db, GROUP, DANA, 1)
         write(db, private(AVI), AVI, 2)
     for path in ("/admin/whatsapp/chats", "/admin/home", "/admin/whatsapp/chats/1"):
-        texts = Document(ui.get(path).text).texts
-        assert "120363000000000001" in texts and "Dana" not in texts, path
+        html = ui.get(path).text
+        texts = Document(html).texts
+        names = re.findall(r'<h1><bdi[^>]*>([^<]+)|class="chat-name"[^>]*><bdi[^>]*>([^<]+)', html)
+        assert "120363000000000001" in texts and "Dana" not in {name for pair in names for name in pair}, path
         assert any("Dana" in text for text in texts), path  # only as "wrote last", while the name is not known
     texts = Document(ui.get("/admin/whatsapp/chats").text).texts
     assert "Avi" in texts and texts.count(TEXT("chat.type.private")) and texts.count(TEXT("chat.type.group"))

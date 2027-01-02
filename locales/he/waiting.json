@@ -1,0 +1,21 @@
+{
+  "waiting.me": "אתה",
+  "waiting.kind.image": "תמונה",
+  "waiting.kind.video": "סרטון",
+  "waiting.kind.audio": "הודעה קולית",
+  "waiting.kind.document": "קובץ",
+  "waiting.kind.sticker": "מדבקה",
+  "waiting.kind.location": "מיקום",
+  "waiting.kind.contact": "איש קשר",
+  "waiting.kind.poll": "סקר",
+  "waiting.kind.other": "הודעה מסוג אחר",
+  "community.none": "הספק לא ציין קהילה",
+  "community.unknown": "עוד לא נבדק",
+  "community.ask": "בדוק את הקהילה",
+  "done.community_found": "נבדק. שם הקהילה מעודכן.",
+  "done.community_none": "נבדק. הספק לא ציין קהילה לקבוצה הזו. אם היא שייכת לאחת, תן לה למטה שם משלך.",
+  "done.community_unnamed": "הקבוצה שייכת לקהילה, אבל הספק לא מסר את שמה. תן לקבוצה למטה שם משלך.",
+  "done.community_no_answer": "הספק לא החזיר מידע על הקבוצה. נסה שוב מאוחר יותר.",
+  "done.community_no_key": "חסר מפתח ⁦API⁩ של ספק ההודעות. שמור אותו בעמוד \"ספק ההודעות\" ונסה שוב.",
+  "done.community_never": "נבדק. ⁦GREEN-API⁩ לא מוסרים לאיזו קהילה קבוצה שייכת. תן לה למטה שם משלך."
+}

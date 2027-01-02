@@ -21,6 +21,7 @@ from functions.funcs_people import list_members
 from functions.funcs_secrets import SecretName, secret_status
 from functions.funcs_transcript import list_readers
 from functions.funcs_ui import known, read_database, render_fragment, render_page
+from functions.funcs_waiting import read_waiting
 from functions.funcs_writer import QueueClosed, QueueFull
 from models.events import ChatState, ChatType, Platform
 from routes.routes_contacts import display_name as person_name
@@ -58,6 +59,12 @@ class ChatDone(StrEnum):
     EXCLUDED = "excluded"
     PERSON_SAVED = "person_saved"
     PERSON_LINKED = "person_linked"
+    COMMUNITY_FOUND = "community_found"
+    COMMUNITY_NONE = "community_none"
+    COMMUNITY_UNNAMED = "community_unnamed"
+    COMMUNITY_NO_ANSWER = "community_no_answer"
+    COMMUNITY_NO_KEY = "community_no_key"
+    COMMUNITY_NEVER = "community_never"
 
 
 def display_name(chat: Chat) -> str:
@@ -106,6 +113,7 @@ def _add_platform(platform: Platform) -> None:
             )
 
         decision, result, counts, locked, has_key = await read_database(request, query)
+        waiting = await read_database(request, lambda connection: read_waiting(connection, [chat.id for chat in result.items]))
 
         def page_url(target: int) -> str:
             values = {"state": state.value} | ({"kind": kind.value} if kind else {}) | ({"q": search} if search else {}) | {"page": target}
@@ -114,7 +122,7 @@ def _add_platform(platform: Platform) -> None:
         return render_page(
             request, page, "chats.html", 503 if busy else 200,
             needs_key=platform is Platform.WHATSAPP and not has_key and any(chat.is_unnamed_group for chat in result.items),
-            state=state, kind=kind, kinds=list(ChatType), q=search, result=result, counts=counts, locked=locked, done=done, busy=busy,
+            waiting=waiting, state=state, kind=kind, kinds=list(ChatType), q=search, result=result, counts=counts, locked=locked, done=done, busy=busy,
             source=page_by_key(SOURCE_PAGES[platform]), name_of=display_name, page_url=page_url, decision=decision,
         )  # fmt: skip
 
@@ -129,11 +137,11 @@ def _add_platform(platform: Platform) -> None:
     ) -> HTMLResponse:
         """Render one chat. Without `form`, the fields show what is stored."""
         try:
-            chat, categories, suggested, (members, member_count) = await read_database(
+            chat, categories, suggested, (members, member_count), waiting = await read_database(
                 request,
                 lambda connection: (
                     chat := get_chat(connection, platform, chat_id), list_categories(connection), suggest_form(connection, chat),
-                    list_members(connection, chat_id),
+                    list_members(connection, chat_id), read_waiting(connection, [chat_id]),
                 ),
             )
         except ChatNotFound:
@@ -146,7 +154,7 @@ def _add_platform(platform: Platform) -> None:
             request, page, "chat.html", status_code,
             chat=chat, name=display_name(chat), url=f"{page.path}/{chat.id}", categories=categories,
             form=form or stored, problems=problems or {}, limits=LIMITS, done=done, busy=busy,
-            members=members, member_count=member_count, person_name=person_name, identity_of=telling_identity,
+            waiting=waiting, members=members, member_count=member_count, person_name=person_name, identity_of=telling_identity,
         )  # fmt: skip
 
     async def show_list(
@@ -313,6 +321,20 @@ def _add_platform(platform: Platform) -> None:
         if inbox := getattr(request.app.state, "inbox", None):
             inbox.forget_lookups()
 
+    async def ask_name(request: Request, chat_id: ChatId) -> Response:
+        """Ask the provider now for the name and the community of a WhatsApp group."""
+        try:
+            chat = await read_database(request, lambda connection: get_chat(connection, platform, chat_id))
+        except ChatNotFound:
+            return render_page(request, page, "chat_missing.html", 404)
+        if platform is not Platform.WHATSAPP or chat.chat_type != ChatType.GROUP or chat.state is ChatState.EXCLUDED:
+            raise HTTPException(422)
+        try:
+            answer = await request.app.state.inbox.ask_group(chat.external_id)
+        except (QueueFull, QueueClosed):
+            return await details_page(request, chat_id, 503, busy=True)
+        return RedirectResponse(f"{page.path}/{chat_id}?done={ChatDone(f'community_{answer}')}", status_code=303)
+
     async def check_alias(request: Request, chat_id: ChatId, alias: str = "") -> HTMLResponse:
         """Say whether this chat could take the alias being typed."""
 
@@ -334,6 +356,7 @@ def _add_platform(platform: Platform) -> None:
         ("POST", "/{chat_id}/accept", accept),
         ("POST", "/{chat_id}/exclude", exclude),
         ("POST", "/{chat_id}/forget", forget),
+        ("POST", "/{chat_id}/ask-name", ask_name),
         ("POST", "/forget-all", forget_list),
         ("GET", "/{chat_id}/alias-check", check_alias),
     ):

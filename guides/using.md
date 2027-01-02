@@ -61,8 +61,10 @@ original message is kept here.
 
 ## 3. Decide which chats are read
 
-A new chat appears under **Pending** when somebody writes in it. Until you decide, only its name, time
-and number of messages are kept, never the messages.
+A new chat appears under **Pending** when somebody writes in it. Until you decide, the app keeps its name, time
+and number of messages, and **only its last message**, so that you see what the chat is about. A newer message
+replaces it. It is deleted when you approve, exclude or delete the chat, or when its writer deletes it. Agents
+never get it.
 
 - **Approve**: one click, on Home or in the list. Messages are collected from that moment and kept 3 days.
   The chat gets a suggested *alias* (the name agents use) and the *category* `general`. Agents that may read
@@ -71,7 +73,8 @@ and number of messages are kept, never the messages.
 - **A person or a group**: the list says which it is, and can show only one kind. Approving a group collects all
   messages in it. A group goes by its own name, with its community in brackets when
   it belongs to one: "Updates (City news)". On the page of the group you can give it a name of your own; the
-  original name and the community stay written there. Only WasenderAPI tells the community. WasenderAPI tells the name only when its API key is saved.
+  original name and the community stay written there. Only WasenderAPI can tell the community: the button
+  **Ask for the community** on the page of the group says what it answers. WasenderAPI tells the name only when its API key is saved.
 - **Who is who**: open an approved group to see everybody who wrote in it. **Who is this?** gives somebody a name,
   or links them to a person you named before. This is only information for you and your agents: it does not
   change what is collected. In a chat with one person the same button is on its page.

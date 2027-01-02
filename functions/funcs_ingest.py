@@ -12,6 +12,7 @@ from functions.funcs_chats import is_discovery_locked, MAX_TITLE
 from functions.funcs_contacts import MAX_NAME, find_contacts, resolve_contact
 from functions.funcs_people import note_member
 from functions.funcs_retention import DAY_MS
+from functions.funcs_waiting import edit_waiting, note_waiting, wipe_waiting
 from models.events import (
     ChatRef, ChatState, ChatType, MessageType, NormalizedChatTitle, NormalizedEdit, NormalizedEvent,
     NormalizedMessage, NormalizedRevoke, Platform, Quote, shorten,
@@ -41,8 +42,13 @@ def apply_event(connection: Connection, event: NormalizedEvent, now_ms: int) -> 
         allowed = [chat_id for chat_id in found if _may_change(connection, chat_id, event)]
         for chat_id in allowed:
             change(connection, chat_id, event)
-        if isinstance(event, NormalizedRevoke) and (allowed or not found):
-            _remember_revoke(connection, event, now_ms, wiped=bool(allowed))
+        wiped = bool(allowed)
+        if isinstance(event, NormalizedEdit):
+            edit_waiting(connection, event, _is_named(event))
+        else:
+            wiped |= wipe_waiting(connection, event.platform.value, event.external_msg_id, _is_named(event))
+        if isinstance(event, NormalizedRevoke) and (wiped or not found):
+            _remember_revoke(connection, event, now_ms, wiped)
         return Outcome()
 
     chat = _find_chat(connection, event.platform, event.chat)
@@ -156,7 +162,7 @@ def _sender_name(event: NormalizedMessage) -> str | None:
 
 
 def _add_pending(connection: Connection, event: NormalizedMessage) -> Outcome:
-    """List an unknown chat as pending, with identification data only."""
+    """List an unknown chat as pending, with its last message."""
     chat_id = connection.execute(
         insert(chats).values(
             platform=event.platform.value,
@@ -169,6 +175,7 @@ def _add_pending(connection: Connection, event: NormalizedMessage) -> Outcome:
         )
     ).inserted_primary_key[0]
     _learn_ids(connection, event.platform, chat_id, event.chat)
+    _keep_last(connection, chat_id, event)
     return Outcome(new_group=event.chat.external_ids[0] if event.chat.chat_type is ChatType.GROUP and not event.chat.title else None)
 
 
@@ -183,6 +190,19 @@ def _touch_pending(connection: Connection, chat: Row, event: NormalizedMessage) 
             last_sender_name=_sender_name(event) or chat.last_sender_name,
         )
     )
+    _keep_last(connection, chat.id, event)
+
+
+def _keep_last(connection: Connection, chat_id: int, event: NormalizedMessage) -> None:
+    """Keep the message for the admin to see, unless its writer deleted it already."""
+    if not _is_late_copy(connection, event):
+        note_waiting(connection, chat_id, event)
+
+
+def _is_late_copy(connection: Connection, event: NormalizedMessage) -> bool:
+    """Say whether this message was deleted before it came. A newer message with its id is another message."""
+    revoked_at = _revoked_at(connection, event.platform, event.chat, event.external_msg_id)
+    return revoked_at is not None and event.timestamp_ms <= revoked_at + CLOCK_MARGIN_MS
 
 
 def _store_message(connection: Connection, chat: Row, event: NormalizedMessage, now_ms: int) -> None:
@@ -194,9 +214,8 @@ def _store_message(connection: Connection, chat: Row, event: NormalizedMessage, 
     )
     if connection.scalar(seen) is not None:
         return
-    revoked_at = _revoked_at(connection, event.platform, event.chat, event.external_msg_id)
-    if revoked_at is not None and event.timestamp_ms <= revoked_at + CLOCK_MARGIN_MS:
-        return  # a late copy. A newer message with this id is another message
+    if _is_late_copy(connection, event):
+        return
     sender = event.sender
     contact_id = resolve_contact(connection, event.platform, sender) if sender else None
     if contact_id and not event.from_me and chat.chat_type == ChatType.GROUP:
@@ -288,7 +307,7 @@ def _remember_revoke(connection: Connection, event: NormalizedRevoke, now_ms: in
             )
         )
         is_private = event.chat.chat_type is ChatType.PRIVATE
-        may_store = states == {ChatState.APPROVED.value} or (is_private and not states)  # it can come under a new id
+        may_store = states <= {ChatState.APPROVED.value, ChatState.PENDING.value} and (bool(states) or is_private)  # a person can come under a new id
         if not wiped and not may_store:
             return
         scopes = (PRIVATE,) if is_private else event.chat.external_ids
@@ -342,6 +361,7 @@ def replay_revocations(current: Connection, restored: Connection) -> None:
         else:
             chat = ChatRef(ChatType.GROUP, (row.scope,))
         event = NormalizedRevoke(Platform(row.platform), chat, row.external_msg_id)
+        wipe_waiting(restored, row.platform, row.external_msg_id, _is_named(event), row.revoked_at + CLOCK_MARGIN_MS)
         for chat_id in _chats_with_message(restored, event):
             used_again = select(messages.c.id).where(
                 messages.c.chat_id == chat_id,

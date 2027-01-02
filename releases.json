@@ -1,5 +1,16 @@
 [
   {
+    "version": "v0.18.0",
+    "he": [
+      "ברשימת הממתינים רואים את ההודעה האחרונה של כל צ׳אט, כדי שיהיה קל להחליט אם לאשר או להחריג.",
+      "בעמוד של קבוצה יש כפתור שבודק אצל ספק ההודעות את השם ואת הקהילה, ואומר מה נמצא."
+    ],
+    "en": [
+      "The list of waiting chats shows the last message of each one, so that it is easy to approve or exclude.",
+      "The page of a group has a button that asks the message provider for its name and community, and says what came out."
+    ]
+  },
+  {
     "version": "v0.17.0",
     "he": [
       "סרגל בראש המסך כשיוצאת גרסה חדשה, ועמוד שמסביר מה חדש ואיך מעדכנים.",

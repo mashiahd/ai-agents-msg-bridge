@@ -28,9 +28,9 @@
   {% if chat.chat_type == "group" %}
   <dt>{{ t("chat.fact.own_title") }}</dt>
   <dd data-testid="own-title">{% if chat.title %}<bdi dir="auto">{{ chat.title }}</bdi>{% else %}{{ t("chats.unnamed") }}{% endif %}</dd>
-  {% if chat.community %}
+  {% if chat.platform == "whatsapp" %}
   <dt>{{ t("chat.fact.community") }}</dt>
-  <dd data-testid="community"><bdi dir="auto">{{ chat.community }}</bdi></dd>
+  <dd data-testid="community">{% if chat.community %}<bdi dir="auto">{{ chat.community }}</bdi>{% else %}{{ t("community.none" if chat.community_checked_at else "community.unknown") }}{% endif %}</dd>
   {% endif %}
   {% endif %}
   <dt>{{ t("chats.column.last_seen") }}</dt>
@@ -40,6 +40,12 @@
   <dt>{{ t("chat.fact.id") }}</dt>
   <dd><bdi dir="ltr">{{ chat.external_id }}</bdi></dd>
 </dl>
+{% include "partials/last_message.html" %}
+{% if chat.platform == "whatsapp" and chat.chat_type == "group" and chat.state != "excluded" %}
+<form class="toolbar" method="post" action="{{ url }}/ask-name">
+  <button type="submit" class="button">{{ t("community.ask") }}</button>
+</form>
+{% endif %}
 {% if chat.state == "approved" %}
 <p class="toolbar"><a class="button" href="{{ url }}/preview">{{ t("preview.open") }}</a></p>
 {% endif %}

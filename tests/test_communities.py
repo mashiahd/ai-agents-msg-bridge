@@ -125,7 +125,7 @@ def test_odd_answers(start, read_engine, odd):
 def test_an_excluded_group_learns_nothing(write_engine):
     chat_id = add_group(write_engine, title=None, community=None, state="excluded")
     with write_engine.begin() as connection:
-        store_group(connection, WA, GROUP, GroupInfo(NAME, COMMUNITY, True), 5)
+        store_group(connection, WA, GROUP, GroupInfo(NAME, COMMUNITY, knows_community=True), 5)
         assert get_chat(connection, WA, chat_id).own_title is None
 
 
@@ -134,7 +134,7 @@ def test_a_provider_that_never_tells_removes_nothing(write_engine):
     with write_engine.begin() as connection:
         store_group(connection, WA, GROUP, GroupInfo("New name"), 5)
         assert get_chat(connection, WA, chat_id).own_title == f"New name ({COMMUNITY})"
-        store_group(connection, WA, GROUP, GroupInfo("New name", None, True), 6)
+        store_group(connection, WA, GROUP, GroupInfo("New name", knows_community=True), 6)
         assert get_chat(connection, WA, chat_id).own_title == "New name"
 
 

@@ -59,6 +59,7 @@
         <span class="cell-label">{{ t("chats.column.chat") }}</span>
         <a class="chat-name" href="{{ page.path }}/{{ chat.id }}"><bdi class="cell-value" dir="auto">{{ name_of(chat) }}</bdi></a>
         {% include "partials/chat_kind.html" %}
+        {% include "partials/last_message.html" %}
       </th>
       {% else %}
       <td>

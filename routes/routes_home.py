@@ -9,6 +9,7 @@ from sqlalchemy import Connection
 from functions.funcs_home import read_home
 from functions.funcs_pages import page_by_key
 from functions.funcs_ui import read_database, render_fragment, render_page
+from functions.funcs_waiting import read_waiting
 from functions.funcs_webhook import read_news
 from models.events import Platform
 from routes.routes_chats import SOURCE_PAGES, display_name, read_decided
@@ -25,11 +26,13 @@ async def _home(request: Request, decided: str = "") -> dict[str, Any]:
         sources = request.app.state.watchdog.look(connection)
         refused_at = getattr(request.app.state, "webhook_refused_at", None)
         news = read_news(connection, refused_at, sources[Platform.WHATSAPP].last_event_at_ms)
-        return read_home(connection), sources, read_decided(connection, decided, Platform), news
+        home = read_home(connection)
+        waiting = read_waiting(connection, [chat.id for chat in home.waiting])
+        return home, sources, read_decided(connection, decided, Platform), news, waiting
 
-    home, sources, decision, news = await read_database(request, query)
+    home, sources, decision, news, waiting = await read_database(request, query)
     return {
-        "home": home, "sources": sources, "decision": decision, "news": news, "icons": SOURCE_ICONS, "name_of": display_name,
+        "home": home, "waiting": waiting, "sources": sources, "decision": decision, "news": news, "icons": SOURCE_ICONS, "name_of": display_name,
         "source_pages": {platform: page_by_key(key).path for platform, key in SOURCE_PAGES.items()},
     }  # fmt: skip
 

@@ -1,0 +1,21 @@
+{
+  "waiting.me": "You",
+  "waiting.kind.image": "Picture",
+  "waiting.kind.video": "Video",
+  "waiting.kind.audio": "Voice message",
+  "waiting.kind.document": "File",
+  "waiting.kind.sticker": "Sticker",
+  "waiting.kind.location": "Location",
+  "waiting.kind.contact": "Contact",
+  "waiting.kind.poll": "Poll",
+  "waiting.kind.other": "Another kind of message",
+  "community.none": "The provider named no community",
+  "community.unknown": "Not checked yet",
+  "community.ask": "Ask for the community",
+  "done.community_found": "Checked. The name of the community is up to date.",
+  "done.community_none": "Checked. The provider named no community for this group. If it belongs to one, give it a name of your own below.",
+  "done.community_unnamed": "The group belongs to a community, but the provider did not give its name. Give the group a name of your own below.",
+  "done.community_no_answer": "The provider gave no information about the group. Try again later.",
+  "done.community_no_key": "The API key of the message provider is missing. Save it on the Message provider page and try again.",
+  "done.community_never": "Checked. GREEN-API does not tell which community a group belongs to. Give it a name of your own below."
+}

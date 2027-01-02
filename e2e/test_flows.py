@@ -27,10 +27,10 @@ def note_loads(page) -> list[str]:
     return loads
 
 
-def send(site, text: str, number: int) -> None:
+def send(site, text: str, number: int, group: str = "777@g.us") -> None:
     """Send a message the way the provider does."""
     message = {
-        "key": {"id": f"real-{number}", "fromMe": False, "remoteJid": "777@g.us", "participant": "555@lid"},
+        "key": {"id": f"real-{number}", "fromMe": False, "remoteJid": group, "participant": "555@lid"},
         "pushName": "Ronit", "messageBody": text, "message": {"conversation": text}, "messageTimestamp": int(time.time()),
     }  # fmt: skip
     body = {"event": "messages.upsert", "timestamp": int(time.time()), "data": {"messages": message}}
@@ -220,3 +220,16 @@ def test_the_bar_leads_to_the_way_to_update(page):
     page.wait_for_url("**done=update_hidden")
     page.goto("/admin/home")
     assert page.locator("[data-testid=update-bar]").count() == 0
+
+
+def test_a_waiting_group_shows_what_it_is_about(site, page):
+    send(site, "the trip is on Monday", 50, group="888@g.us")
+    for _ in range(50):
+        page.goto("/admin/whatsapp/chats?kind=group")
+        if page.locator("[data-testid=last-message]").count():
+            break
+    assert "the trip is on Monday" in page.inner_text("table.chats")
+    page.locator('table.chats form[action$="/exclude"] button').first.click()
+    page.wait_for_url("**decided=**")
+    page.goto("/admin/whatsapp/chats?state=excluded")
+    assert "the trip is on Monday" not in page.content()

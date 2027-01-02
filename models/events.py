@@ -127,4 +127,5 @@ class GroupInfo:
 
     title: str | None = field(default=None, repr=False)
     community: str | None = field(default=None, repr=False)
+    has_community: bool = False  # it belongs to one, also when its name is not known
     knows_community: bool = False  # False: this provider never says, so an empty community means nothing

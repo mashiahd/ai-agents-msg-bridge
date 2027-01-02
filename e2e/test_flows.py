@@ -179,3 +179,14 @@ def test_setting_up_green_api_says_what_is_wrong(page):
     page.wait_for_url("**done=green_saved")
     assert page.locator('form[action$="/greenapi/connect"] button').is_visible()
     assert "d75b3a66" not in page.content()
+
+
+def test_a_group_gets_a_name_of_mine(page):
+    page.goto("/admin/whatsapp/chats/2")
+    page.fill("#custom_title", "המשפחה המורחבת")
+    page.click('form[action$="/approve"] button[type=submit]')
+    page.wait_for_url("**done=saved")
+    assert page.inner_text("h1") == "המשפחה המורחבת"
+    assert page.inner_text("[data-testid=own-title]") == "משפחה"
+    page.goto("/admin/whatsapp/chats?state=approved")
+    assert "המשפחה המורחבת" in page.inner_text("table.chats")

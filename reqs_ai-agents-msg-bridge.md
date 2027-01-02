@@ -2,7 +2,7 @@
 
 [← Back to the README](README.md)
 
-**Last Updated:** January 2, 2027 (`v0.15.0`)  
+**Last Updated:** January 2, 2027 (`v0.16.0`)  
 **Status:** Phase 1 built, and running on a first real server since January 1, 2027, with real WhatsApp messages and a first agent. The Telegram login works there too. Not confirmed there yet: Telegram messages, media files, edits and deletions, sending, alerts, a restore.
 
 This file describes the system as it was built. What changed since the locked design (v2), and why: [section 10](#10-changes-since-the-locked-design-v2).
@@ -129,6 +129,7 @@ Managed under the **Telegram** UI section (strictly separated from WhatsApp chat
 ### 4.6 Chat Lifecycle (`Approve` / `Exclude`), `Pending` & `Lock Discovery`
 * **States:** `Pending` (default for new chats; **zero message content stored** before approval) -> `Approved` or `Excluded`.
 * **Minimal Identification Metadata for `Pending`:** `external_chat_id`, `chat_type`, `last_seen_at`, `seen_count`, `last_sender_name` (plus one-time `BackgroundTasks` call to `Get Group Metadata` if WhatsApp outbound API key is configured).
+* **Names of groups:** `title` (of the group), `community` (of its WhatsApp community, when the provider tells), `custom_title` (the admin's own). Shown: the own name, else `title (community)`. Agents see only alias and description.
 * **One-click `Approve`:** Suggested alias from the title (never with a phone number in it, otherwise `group-<id>`), category `general`, 3 days, sending off. Only for a `Pending` chat. The page then names the agents that read it.
 * **`Excluded`:** Nothing is stored any more. Excluding an approved chat deletes its messages at once.
 * **`Lock Discovery` Toggle (Per Platform):** When enabled, any event from a non-`Approved` chat is discarded immediately (`200 OK`, no `Pending` insert, no outbound calls).
@@ -356,6 +357,7 @@ The public repository starts at `v0.4.0`: the older history was removed for priv
 | `v0.13.0` | Playground: choose chats and a range for each, and see exactly what an agent gets. Browser tests on GitHub at every push |
 | `v0.14.0` | GREEN-API as a second WhatsApp provider: one button sets it up, both can receive, one sends |
 | `v0.15.0` | Agents send pictures and files. Links to GREEN-API files are renewed, and its phone is checked every 10 minutes |
+| `v0.16.0` | A group shows its community, and can get a name of your own. The original stays on its page |
 
 ### Still to be checked with real accounts
 Real WhatsApp messages (edit, deletion, quote, media, "Reply privately"), sending, Telegram messages and files, every alert channel, GREEN-API with a real account, the Cloudflare rules, Nginx, and the update script on a real server.

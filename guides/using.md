@@ -69,7 +69,9 @@ and number of messages are kept, never the messages.
   `general` can read it at once, and the page tells you which.
 - **Another alias, category or number of days**: click the name of the chat, before or after approving.
 - **A person or a group**: the list says which it is, and can show only one kind. Approving a group collects all
-  messages in it. A group goes by its own name. WasenderAPI tells the name only when its API key is saved.
+  messages in it. A group goes by its own name, with its community in brackets when
+  it belongs to one: "Updates (City news)". On the page of the group you can give it a name of your own; the
+  original name and the community stay written there. Only WasenderAPI tells the community. WasenderAPI tells the name only when its API key is saved.
 - **Who is who**: open an approved group to see everybody who wrote in it. **Who is this?** gives somebody a name,
   or links them to a person you named before. This is only information for you and your agents: it does not
   change what is collected. In a chat with one person the same button is on its page.

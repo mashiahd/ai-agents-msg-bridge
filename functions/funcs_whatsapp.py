@@ -13,6 +13,7 @@ from integrations import integration_greenapi, integration_wasender
 from integrations.integration_greenapi import GreenAccount, GreenState
 from models.alerts import SendResult
 from models.delivery import Content, Delivery, DeliveryResult
+from models.events import GroupInfo
 from models.providers import Provider
 from models.tables import settings
 
@@ -96,11 +97,12 @@ async def send_whatsapp(client: httpx2.AsyncClient, account: Account, to: str, t
     return await integration_wasender.send_whatsapp(client, account.api_key, to, text)
 
 
-async def fetch_group_title(client: httpx2.AsyncClient, account: Account, group_id: str) -> str | None:
-    """Ask for the name of a group."""
+async def fetch_group(client: httpx2.AsyncClient, account: Account, group_id: str) -> GroupInfo | None:
+    """Ask for the name of a group and of its community. GREEN-API knows only the first."""
     if isinstance(account, GreenAccount):
-        return await integration_greenapi.fetch_group_title(client, account, group_id)
-    return await integration_wasender.fetch_group_title(client, account.api_key, group_id)
+        title = await integration_greenapi.fetch_group_title(client, account, group_id)
+        return GroupInfo(title) if title else None
+    return await integration_wasender.fetch_group(client, account.api_key, group_id)
 
 
 NOT_CONNECTED = Delivery(DeliveryResult.UNREACHABLE)  # they would keep the message and send it hours later

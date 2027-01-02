@@ -25,6 +25,14 @@
 <dl class="facts">
   <dt>{{ t("chat.fact.state") }}</dt>
   <dd>{{ t("chat.state." ~ chat.state) }}</dd>
+  {% if chat.chat_type == "group" %}
+  <dt>{{ t("chat.fact.own_title") }}</dt>
+  <dd data-testid="own-title">{% if chat.title %}<bdi dir="auto">{{ chat.title }}</bdi>{% else %}{{ t("chats.unnamed") }}{% endif %}</dd>
+  {% if chat.community %}
+  <dt>{{ t("chat.fact.community") }}</dt>
+  <dd data-testid="community"><bdi dir="auto">{{ chat.community }}</bdi></dd>
+  {% endif %}
+  {% endif %}
   <dt>{{ t("chats.column.last_seen") }}</dt>
   <dd>{% with seconds = chat.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}</dd>
   <dt>{{ t("chats.column.seen") }}</dt>
@@ -81,6 +89,14 @@
 {% endif %}
 {% endmacro %}
 <form class="card" method="post" action="{{ url }}/approve">
+  {% if chat.chat_type == "group" %}
+  <div class="field">
+    <label for="custom_title">{{ t("chat.field.custom_title") }}</label>
+    <input class="input" type="text" id="custom_title" name="custom_title" value="{{ form.custom_title }}" dir="auto" autocomplete="off" placeholder="{{ chat.own_title or "" }}"{{ state_of("custom_title", true) }}>
+    <p class="muted" id="custom_title-hint">{{ t("chat.hint.custom_title") }}</p>
+    {{ error_of("custom_title") }}
+  </div>
+  {% endif %}
   <div class="field">
     <label for="alias">{{ t("chat.field.alias") }}</label>
     <input class="input" type="text" id="alias" name="alias" value="{{ form.alias }}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"{{ state_of("alias", true) }}

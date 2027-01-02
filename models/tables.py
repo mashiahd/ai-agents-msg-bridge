@@ -37,6 +37,9 @@ chats = Table(
     Column("last_seen_at", Integer, nullable=False),
     Column("seen_count", Integer, nullable=False),
     Column("allow_sending", Integer, nullable=False, server_default="0"),
+    Column("custom_title", Text),  # of a group: what the admin calls it
+    Column("community", Text),  # the name of the WhatsApp community a group belongs to
+    Column("community_checked_at", Integer),  # epoch seconds, NULL: nobody was asked yet
     UniqueConstraint("platform", "alias", name="uq_chats_platform_alias"),
     Index("ix_chats_platform_state_seen", "platform", "state", "last_seen_at"),
     sqlite_autoincrement=True,

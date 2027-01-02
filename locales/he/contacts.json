@@ -70,5 +70,10 @@
   "people.link.explain": "השניים יהפכו לאדם אחד, עם השם שכבר נתת. אי אפשר לבטל את זה.",
   "people.link.none": "לא נמצאו אנשים שהגדרת.",
   "chats.need_key": "שמות של קבוצות מגיעים מ-WasenderAPI, ולזה צריך את מפתח ה-API שלו.",
-  "chats.need_key_link": "שמור את המפתח"
+  "chats.need_key_link": "שמור את המפתח",
+  "chat.fact.own_title": "השם המקורי",
+  "chat.fact.community": "קהילה",
+  "chat.field.custom_title": "השם שלך לקבוצה",
+  "chat.hint.custom_title": "לא חובה. מוצג רק כאן במערכת, ולא משנה דבר ב-⁦WhatsApp⁩ או ב-⁦Telegram⁩. השאר ריק כדי להציג את השם המקורי.",
+  "problem.bad_name": "יש בשם תווים שאי אפשר להציג."
 }

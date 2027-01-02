@@ -70,5 +70,10 @@
   "people.link.explain": "The two become one person, with the name you gave before. This cannot be undone.",
   "people.link.none": "No named people found.",
   "chats.need_key": "The names of groups come from WasenderAPI, and that needs its API key.",
-  "chats.need_key_link": "Save the key"
+  "chats.need_key_link": "Save the key",
+  "chat.fact.own_title": "Original name",
+  "chat.fact.community": "Community",
+  "chat.field.custom_title": "Your name for this group",
+  "chat.hint.custom_title": "Optional. Shown only here, and changes nothing in WhatsApp or Telegram. Leave empty to show the original name.",
+  "problem.bad_name": "The name has characters that cannot be shown."
 }

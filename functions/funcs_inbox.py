@@ -9,12 +9,13 @@ from functools import partial
 import httpx2
 from sqlalchemy import Engine
 
-from functions.funcs_chats import list_unnamed_groups
+from functions.funcs_chats import list_unnamed_groups, store_group
 from functions.funcs_crypto import SecretBox
 from functions.funcs_ingest import Outcome, apply_event
-from functions.funcs_whatsapp import Account, fetch_group_title, read_account
+from functions.funcs_whatsapp import Account, fetch_group, read_account
 from functions.funcs_writer import QueueClosed, QueueFull, WriteQueue
-from models.events import ChatRef, ChatType, NormalizedChatTitle, NormalizedEvent, Platform
+from integrations.integration_greenapi import GreenAccount
+from models.events import NormalizedEvent, Platform
 
 logger = logging.getLogger(__name__)
 
@@ -62,10 +63,10 @@ class Inbox:
         """Wait for the write, then look up the name of a new group."""
         try:
             outcome: Outcome = await result
-            group_id = outcome.new_group or outcome.unnamed_group
+            group_id = outcome.new_group or outcome.unnamed_group or outcome.unchecked_group
             if group_id and platform is Platform.WHATSAPP:
                 async with self._one_lookup:
-                    await self._name_group(group_id)
+                    await self._name_group(group_id, has_name=outcome.unchecked_group is not None)
         except (QueueClosed, QueueFull):
             pass  # already logged by the queue
         except Exception:
@@ -92,20 +93,21 @@ class Inbox:
     def _read_unnamed(self) -> list[str]:
         """Return the WhatsApp groups without a name, the last active first."""
         with self._engine.connect() as connection:
-            return list_unnamed_groups(connection, Platform.WHATSAPP, MAX_LOOKUPS)
+            or_community = not isinstance(read_account(connection, self._box), GreenAccount)
+            return list_unnamed_groups(connection, Platform.WHATSAPP, MAX_LOOKUPS, or_community)
 
-    async def _name_group(self, group_id: str) -> None:
-        """Ask the provider for a group's name and store it."""
+    async def _name_group(self, group_id: str, has_name: bool = False) -> None:
+        """Ask the provider for the name of a group and of its community, and store them."""
         now = time.monotonic()
         if now - self._asked.get(group_id, float("-inf")) < ASK_AGAIN_SECONDS:
             return
         account = await asyncio.to_thread(self._read_account)
-        if not account:
+        if not account or (has_name and isinstance(account, GreenAccount)):  # GREEN-API never tells the community
             return
         self._asked = {name: at for name, at in self._asked.items() if now - at < ASK_AGAIN_SECONDS} | {group_id: now}
-        if title := await fetch_group_title(self._client, account, group_id):
-            event = NormalizedChatTitle(Platform.WHATSAPP, ChatRef(ChatType.GROUP, (group_id,)), title)
-            await self._queue.execute("group title", partial(_apply, event=event, now_ms=0))
+        if info := await fetch_group(self._client, account, group_id):
+            job = partial(store_group, platform=Platform.WHATSAPP, group_id=group_id, info=info, now=int(time.time()))
+            await self._queue.execute("group name", job)
 
     def _read_account(self) -> Account | None:
         """Read the account of the provider in use."""

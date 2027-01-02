@@ -15,7 +15,7 @@ from wasenderapi.models import RetryConfig
 from integrations.integration_http import post_with_retries
 from models.alerts import SendResult
 from models.delivery import Content, Delivery, DeliveryResult, OutgoingFile
-from models.events import MessageType
+from models.events import GroupInfo, MessageType
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +26,30 @@ SEND_TIMEOUT, FILE_TIMEOUT = 20, 30  # for the whole call
 MAX_WAIT = 3600
 
 
-async def fetch_group_title(client: httpx2.AsyncClient, api_key: str, group_id: str) -> str | None:
-    """Return a group's name, or None when it cannot be had. Never raises on network trouble."""
+async def fetch_group(client: httpx2.AsyncClient, api_key: str, group_id: str) -> GroupInfo | None:
+    """Return the name of a group and of its community, or None without an answer. Never raises on network trouble.
+
+    Their documentation does not mention the community. The fields are those of the library they are built on.
+    """
+    data = await _fetch_metadata(client, api_key, group_id)
+    if data is None:
+        return None
+    community, parent = _name(data.get("linkedParentSubject")), data.get("linkedParent")
+    if not community and isinstance(parent, str) and parent != group_id:
+        found = await _fetch_metadata(client, api_key, parent)
+        if found is None:
+            return GroupInfo(_name(data.get("subject")))  # it has one, and we ask for the name another time
+        community = _name(found.get("subject"))
+    return GroupInfo(_name(data.get("subject")), community, knows_community=True)
+
+
+def _name(value: object) -> str | None:
+    """Keep a name that has something in it."""
+    return value.strip() or None if isinstance(value, str) else None
+
+
+async def _fetch_metadata(client: httpx2.AsyncClient, api_key: str, group_id: str) -> dict | None:
+    """Ask for what they know about a group or a community."""
     if not GROUP_ID.fullmatch(group_id):
         return None
     started = time.perf_counter()
@@ -47,10 +69,10 @@ async def fetch_group_title(client: httpx2.AsyncClient, api_key: str, group_id: 
     if response is None or response.status_code != 200:
         return None
     try:
-        title = response.json()["data"]["subject"]
+        data = response.json()["data"]
     except (ValueError, KeyError, TypeError):
         return None
-    return title.strip() or None if isinstance(title, str) else None
+    return data if isinstance(data, dict) else None
 
 
 async def send_whatsapp(client: httpx2.AsyncClient, api_key: str, to: str, text: str) -> SendResult:

@@ -119,3 +119,12 @@ class NormalizedChatTitle:
 
 
 NormalizedEvent = NormalizedMessage | NormalizedEdit | NormalizedRevoke | NormalizedChatTitle
+
+
+@dataclass(frozen=True)
+class GroupInfo:
+    """What a provider tells about a group when it is asked."""
+
+    title: str | None = field(default=None, repr=False)
+    community: str | None = field(default=None, repr=False)
+    knows_community: bool = False  # False: this provider never says, so an empty community means nothing

@@ -17,7 +17,7 @@ from sqlalchemy import ColumnElement, Connection, Row, and_, func, or_, select
 
 from adapters.adapter_greenapi import SAFE_FILE_LINK
 from functions.funcs_agents import Agent, list_agents
-from functions.funcs_chats import PERSON_NAME
+from functions.funcs_chats import SHOWN_TITLE
 from functions.funcs_retention import DAY_MS
 from functions.funcs_settings import SettingName, read_settings
 from models.events import ChatState, IdentifierType, MessageType, Platform, shorten
@@ -104,7 +104,7 @@ def list_readable(connection: Connection, agent: Agent, limit: int | None) -> tu
     total = connection.scalar(select(func.count()).select_from(chats).where(_in_scope(agent)))
     query = (
         select(
-            chats.c.id, chats.c.platform, chats.c.chat_type, func.coalesce(PERSON_NAME, chats.c.title).label("title"), chats.c.alias,
+            chats.c.id, chats.c.platform, chats.c.chat_type, SHOWN_TITLE.label("title"), chats.c.alias,
             chats.c.retention_days,
         )  # fmt: skip
         .where(_in_scope(agent))

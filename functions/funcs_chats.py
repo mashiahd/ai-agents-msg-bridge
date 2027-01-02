@@ -5,15 +5,16 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from sqlalchemy import Connection, Row, delete, func, or_, select, update
+from sqlalchemy import Connection, Row, case, delete, func, or_, select, update
 
 from functions.funcs_settings import SettingName, read_settings, save_setting
-from models.events import ChatState, ChatType, IdentifierType, Platform
+from models.events import ChatState, ChatType, GroupInfo, IdentifierType, Platform
 from models.tables import chat_identities, chat_members, chats, contact_identities, contacts, messages
 
 PAGE_SIZE = 50
 MIN_RETENTION_DAYS, MAX_RETENTION_DAYS = 1, 365
 MAX_DESCRIPTION = 500
+MAX_TITLE, MAX_CUSTOM_TITLE = 200, 100  # the name a chat has, the name the admin gives
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 MAX_SLUG = 64
 SUGGESTED_ALIAS = 50
@@ -40,6 +41,7 @@ class Problem(StrEnum):
     BAD_DAYS = "bad_days"
     BAD_LIMIT = "bad_limit"
     BAD_PATTERN = "bad_pattern"
+    BAD_NAME = "bad_name"
 
 
 class ChatFormError(Exception):
@@ -59,6 +61,7 @@ class ChatForm:
     description: str = ""
     retention_days: str = "3"
     allow_sending: bool = False  # agents may write to it. WhatsApp only
+    custom_title: str = ""  # groups: what the admin calls it. Empty: its own name
 
 
 @dataclass(frozen=True)
@@ -78,13 +81,21 @@ class Chat:
     last_seen_at: int
     seen_count: int
     allow_sending: int
+    custom_title: str | None = field(repr=False)
+    community: str | None = field(repr=False)
+    community_checked_at: int | None
     external_id: str = field(repr=False)
     person_name: str | None = field(repr=False)  # private chats: what the admin calls this person
 
     @property
     def is_unnamed_group(self) -> bool:
         """Say whether nobody told us the name of this group yet."""
-        return self.chat_type == ChatType.GROUP and not self.title
+        return self.chat_type == ChatType.GROUP and not self.title and not self.custom_title
+
+    @property
+    def own_title(self) -> str | None:
+        """The name of the chat itself, with its community: a community often has a group called just "Updates"."""
+        return with_community(self.title, self.community)
 
 
 @dataclass(frozen=True)
@@ -129,6 +140,21 @@ PERSON_NAME = (
 )
 
 
+# what the admin calls a chat, else its own name with the community, for lists that read only a few columns
+SHOWN_TITLE = func.coalesce(
+    chats.c.custom_title, PERSON_NAME,
+    case(
+        ((chats.c.community != chats.c.title), chats.c.title.op("||")(" (").op("||")(chats.c.community).op("||")(")")),
+        else_=chats.c.title,
+    ),
+)  # fmt: skip
+
+
+def with_community(title: str | None, community: str | None) -> str | None:
+    """Write the name of a group with its community. The announcements of a community carry its own name."""
+    return f"{title} ({community})" if title and community and community != title else title
+
+
 def _to_chat(row: Row) -> Chat:
     """Build a Chat from a row of chats + external_id."""
     values = dict(row._mapping)
@@ -144,7 +170,7 @@ def list_chats(
     if kind:
         where.append(chats.c.chat_type == kind.value)
     if search:
-        columns = (chats.c.title, chats.c.alias, chats.c.category, chats.c.last_sender_name, PERSON_NAME)
+        columns = (chats.c.title, chats.c.custom_title, chats.c.community, chats.c.alias, chats.c.category, chats.c.last_sender_name, PERSON_NAME)
         where.append(or_(*(column.icontains(search, autoescape=True) for column in columns)))
     total = connection.scalar(select(func.count()).select_from(chats).where(*where))
     page = min(max(page, 1), max(1, -(-total // PAGE_SIZE)))
@@ -158,20 +184,33 @@ def list_chats(
     return ChatPage([_to_chat(row) for row in rows], total, page)
 
 
-def list_unnamed_groups(connection: Connection, platform: Platform, limit: int) -> list[str]:
-    """Return the ids of groups whose name is not known, the last active first."""
+def list_unnamed_groups(connection: Connection, platform: Platform, limit: int, or_community: bool = False) -> list[str]:
+    """Return the ids of groups whose name is not known, or also the community, the last active first."""
+    unknown = chats.c.title.is_(None)
+    if or_community:
+        unknown = or_(unknown, chats.c.community_checked_at.is_(None))
     query = (
         select(_MAIN_ID)
         .where(
             chats.c.platform == platform.value,
             chats.c.chat_type == ChatType.GROUP.value,
             chats.c.state != ChatState.EXCLUDED.value,
-            chats.c.title.is_(None),
+            unknown,
         )
         .order_by(chats.c.last_seen_at.desc())
         .limit(limit)
     )
     return list(connection.scalars(query))
+
+
+def store_group(connection: Connection, platform: Platform, group_id: str, info: GroupInfo, now: int) -> None:
+    """Keep what a provider said about a group. Nothing about an excluded one."""
+    known = select(chat_identities.c.chat_id).where(chat_identities.c.platform == platform.value, chat_identities.c.external_id == group_id)
+    values: dict[str, str | int | None] = {"title": info.title[:MAX_TITLE]} if info.title else {}
+    if info.knows_community:
+        values |= {"community": info.community[:MAX_TITLE] if info.community else None, "community_checked_at": now}
+    if values:
+        connection.execute(update(chats).where(chats.c.id.in_(known), chats.c.state != ChatState.EXCLUDED.value).values(**values))
 
 
 def count_chats(connection: Connection, platform: Platform) -> dict[ChatState, int]:
@@ -261,13 +300,14 @@ def slug_problem(value: str) -> Problem | None:
 
 def approve_chat(connection: Connection, platform: Platform, chat_id: int, form: ChatForm) -> None:
     """Approve a chat, or change the details of an approved one. Raises ChatFormError when a field is wrong."""
-    get_chat(connection, platform, chat_id)
+    chat = get_chat(connection, platform, chat_id)
     days = form.retention_days
     days_ok = days.isascii() and days.isdigit() and len(days) <= 4
     days_ok = days_ok and MIN_RETENTION_DAYS <= int(days) <= MAX_RETENTION_DAYS
     problems = {
         "alias": alias_problem(connection, platform, chat_id, form.alias),
         "category": slug_problem(form.category),
+        "custom_title": _title_problem(form.custom_title),
         "description": Problem.TOO_LONG if len(form.description) > MAX_DESCRIPTION else None,
         "retention_days": None if days_ok else Problem.BAD_DAYS,
     }
@@ -284,8 +324,16 @@ def approve_chat(connection: Connection, platform: Platform, chat_id: int, form:
             description=form.description,
             retention_days=int(days),
             allow_sending=int(form.allow_sending and platform is Platform.WHATSAPP),
+            custom_title=(form.custom_title or None) if chat.chat_type == ChatType.GROUP else chat.custom_title,
         )
     )
+
+
+def _title_problem(name: str) -> Problem | None:
+    """Say why the admin's name for a group cannot be used."""
+    if len(name) > MAX_CUSTOM_TITLE:
+        return Problem.TOO_LONG
+    return None if all(char.isprintable() or char in "\u200d\u200e\u200f" for char in name) else Problem.BAD_NAME
 
 
 def exclude_chat(connection: Connection, platform: Platform, chat_id: int) -> int:

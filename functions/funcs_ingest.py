@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Connection, Row, delete, func, insert, or_, select, update
 from sqlalchemy.dialects.sqlite import insert as upsert
 
-from functions.funcs_chats import is_discovery_locked
+from functions.funcs_chats import is_discovery_locked, MAX_TITLE
 from functions.funcs_contacts import MAX_NAME, find_contacts, resolve_contact
 from functions.funcs_people import note_member
 from functions.funcs_retention import DAY_MS
@@ -18,7 +18,7 @@ from models.events import (
 )  # fmt: skip
 from models.tables import chat_identities, chats, messages, revocations
 
-MAX_TITLE = 200
+COMMUNITY_AGAIN_SECONDS = 7 * 24 * 3600  # a group can join a community, and a community can change its name
 CLOCK_MARGIN_MS = 5 * 60 * 1000
 PRIVATE, UNNAMED = "private", "unnamed"  # revocations.scope when it is not the id of a group
 CHANNEL_ID_LENGTH = 14  # Telegram writes channels and large groups as -100 and at least 10 digits
@@ -30,6 +30,7 @@ class Outcome:
 
     new_group: str | None = None
     unnamed_group: str | None = None  # known, but nobody told us its name yet
+    unchecked_group: str | None = None  # has a name, but its community was not asked for lately
 
 
 def apply_event(connection: Connection, event: NormalizedEvent, now_ms: int) -> Outcome:
@@ -66,7 +67,12 @@ def apply_event(connection: Connection, event: NormalizedEvent, now_ms: int) -> 
         chat is not None and chat.state != ChatState.EXCLUDED and chat.chat_type == ChatType.GROUP
         and not chat.title and not event.chat.title
     )  # fmt: skip
-    return Outcome(unnamed_group=event.chat.external_ids[0] if is_unnamed else None)
+    group_id = event.chat.external_ids[0]
+    if is_unnamed:
+        return Outcome(unnamed_group=group_id)
+    is_group = chat is not None and chat.state != ChatState.EXCLUDED and chat.chat_type == ChatType.GROUP
+    is_old = is_group and (chat.community_checked_at or 0) < now_ms // 1000 - COMMUNITY_AGAIN_SECONDS
+    return Outcome(unchecked_group=group_id if is_old else None)
 
 
 def _find_chat(connection: Connection, platform: Platform, ref: ChatRef) -> Row | None:

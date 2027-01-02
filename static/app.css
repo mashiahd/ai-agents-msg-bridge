@@ -1332,3 +1332,8 @@ a.chat-name {
 .playground-output .code {
   overflow-wrap: anywhere;
 }
+
+/* an empty field has no direction of its own yet: its example follows the page */
+[dir="rtl"] .input[dir="auto"]:placeholder-shown {
+  direction: rtl;
+}

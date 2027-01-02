@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import Connection
 
 from functions.funcs_chats import (
-    MAX_DESCRIPTION, MAX_RETENTION_DAYS, MAX_SLUG, MIN_RETENTION_DAYS, Chat, ChatForm, ChatFormError,
+    MAX_CUSTOM_TITLE, MAX_DESCRIPTION, MAX_RETENTION_DAYS, MAX_SLUG, MIN_RETENTION_DAYS, Chat, ChatForm, ChatFormError,
     ChatNotFound, Problem, accept_chat, alias_problem, approve_chat, count_chats, exclude_chat, exclude_waiting, find_decided, get_chat,
     is_discovery_locked, list_categories, list_chats, set_discovery_lock, suggest_form,
 )  # fmt: skip
@@ -30,6 +30,7 @@ LIMITS = {
     "alias": {"max": MAX_SLUG},
     "category": {"max": MAX_SLUG},
     "description": {"max": MAX_DESCRIPTION},
+    "custom_title": {"max": MAX_CUSTOM_TITLE},
     "retention_days": {"min": MIN_RETENTION_DAYS, "max": MAX_RETENTION_DAYS},
 }
 # where the messages of a platform come from
@@ -57,10 +58,10 @@ class ChatDone(StrEnum):
 
 
 def display_name(chat: Chat) -> str:
-    """The name a chat goes by. A group: its own name or id, never somebody who wrote in it."""
+    """The name a chat goes by. A group: the admin's name, else its own with its community, else its id. Never who wrote in it."""
     number = chat.external_id.partition("@")[0]
     if chat.chat_type == ChatType.GROUP:
-        return chat.title or number
+        return chat.custom_title or chat.own_title or number
     return chat.person_name or chat.title or chat.last_sender_name or number
 
 
@@ -136,7 +137,7 @@ def _add_platform(platform: Platform) -> None:
             return render_page(request, page, "chat_missing.html", 404)
         stored = ChatForm(
             chat.alias or suggested.alias, chat.category or suggested.category, chat.description,
-            str(chat.retention_days), bool(chat.allow_sending),
+            str(chat.retention_days), bool(chat.allow_sending), chat.custom_title or "",
         )  # fmt: skip
         return render_page(
             request, page, "chat.html", status_code,
@@ -192,11 +193,12 @@ def _add_platform(platform: Platform) -> None:
         description: Annotated[str, Form()] = "",
         retention_days: Annotated[str, Form()] = "",
         allow_sending: Annotated[str, Form()] = "",
+        custom_title: Annotated[str, Form()] = "",
     ) -> Response:
         """Approve a chat or save its details."""
         # a browser sends every new line of a textarea as CR LF
         text = description.replace("\r\n", "\n")
-        form = ChatForm(alias.strip(), category.strip(), text, retention_days, allow_sending == "on")
+        form = ChatForm(alias.strip(), category.strip(), text, retention_days, allow_sending == "on", " ".join(custom_title.split()))
 
         def job(connection: Connection) -> ChatDone:
             was_approved = get_chat(connection, platform, chat_id).state is ChatState.APPROVED

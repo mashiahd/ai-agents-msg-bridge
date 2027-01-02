@@ -57,12 +57,12 @@ follow [Add an instance](#add-an-instance) instead.
 
 Connect to the server with SSH, and do everything in that window:
 
-1. Get the code and choose the version. `v0.15.0` is an example, the versions are listed on GitHub under
+1. Get the code and choose the version. `v0.16.0` is an example, the versions are listed on GitHub under
    *Tags*:
    ```
    sudo git clone https://github.com/mashiahd/ai-agents-msg-bridge.git /opt/ai-agents-msg-bridge
    cd /opt/ai-agents-msg-bridge
-   sudo git checkout v0.15.0
+   sudo git checkout v0.16.0
    ```
    What these do: [Choosing the version](#choosing-the-version).
 2. Install:
@@ -92,7 +92,7 @@ If a step fails, the installer says why. Fix it and run the same command again: 
 ## Choosing the version
 
 `git clone` brings the whole project with **every** version of it, kept in the hidden folder `.git`.
-`git checkout v0.15.0` puts the files of exactly that version into the folder. It downloads nothing.
+`git checkout v0.16.0` puts the files of exactly that version into the folder. It downloads nothing.
 `install.sh` then installs what is in the folder at that moment.
 
 So you install a version that was tested, you know what you have, and you can go back. Git answers with a
@@ -195,7 +195,7 @@ Do these steps once for each instance, one instance at a time.
    ```
    sudo git clone https://github.com/mashiahd/ai-agents-msg-bridge.git /opt/ai-agents-msg-bridge-<name>
    cd /opt/ai-agents-msg-bridge-<name>
-   sudo git checkout v0.15.0
+   sudo git checkout v0.16.0
    sudo deploy/install.sh
    ```
    The installer suggests the next free port and refuses one that another instance uses. Never copy `.env`
@@ -260,7 +260,7 @@ On the app server, to the latest version:
 sudo /opt/ai-agents-msg-bridge/deploy/deploy.sh
 ```
 
-or to one you choose, for example `sudo /opt/ai-agents-msg-bridge/deploy/deploy.sh v0.15.0`.
+or to one you choose, for example `sudo /opt/ai-agents-msg-bridge/deploy/deploy.sh v0.16.0`.
 
 It does everything by itself:
 

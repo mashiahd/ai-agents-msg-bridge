@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/copy.html" import copy_button %}
+{% from "partials/confirm.html" import confirm %}
+{% block title %}{{ t("agents.message.title") }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ url }}">{{ t("people.back").format(name="\u2068" ~ agent.name ~ "\u2069") }}</a>
+<h1>{{ t("agents.created" if made == "agent_created" else "agents.new_key.made" if made == "key_made" else "agents.message.title").format(name=agent.name) }}</h1>
+<p class="facts-line">{% include "partials/agent_name.html" %}</p>
+{% if message %}
+{% if not is_public %}
+<div class="message message-warning">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <p>{{ t("agents.message.no_host") }} <a href="/admin/address">{{ t("pages.address.title") }}</a></p>
+</div>
+{% endif %}
+<section class="card" aria-labelledby="steps-title">
+  <h2 id="steps-title">{{ t("agents.message.how") }}</h2>
+  <ol class="steps">
+    <li>{{ t("agents.message.copy") }}</li>
+    <li>{{ t("agents.message.send") }}</li>
+    <li>{{ t("agents.message.wait") }}</li>
+  </ol>
+  <div class="message message-warning">
+    {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <p>{{ t("agents.message.delete") }}</p>
+  </div>
+</section>
+<section class="card" aria-labelledby="message-title">
+  <h2 id="message-title">{{ t("agents.message.text") }}</h2>
+  {{ copy_button("message", t("agents.message.copy_button"), t("copy.done")) }}
+  <pre class="code-block letter" id="message" dir="auto" tabindex="0" role="group" aria-labelledby="message-title">{{ message }}</pre>
+  <p class="muted">{{ t("agents.message.background") }} <a href="/admin/context">{{ t("pages.context.title") }}</a></p>
+  <a class="button button-primary" href="{{ page.path }}?ready={{ agent.id }}" data-testid="key-saved">{{ t("agents.message.done") }}</a>
+</section>
+<details class="card fold" aria-labelledby="key-title">
+  <summary><h2 id="key-title">{{ t("agents.message.only_key") }}</h2></summary>
+  <div class="fold-body">
+    <div class="field">
+      <label for="new-key">{{ t("agents.new_key.label") }}</label>
+      <input class="input code" type="text" id="new-key" value="{{ key }}" readonly dir="ltr" autocomplete="off" spellcheck="false">
+    </div>
+    {{ copy_button("new-key", t("copy.button"), t("copy.done")) }}
+  </div>
+</details>
+{% else %}
+<section class="card">
+  <p>{{ t("agents.message.no_key") }}</p>
+  <p class="muted">{{ t("agents.rotate.explain") }}</p>
+  {{ confirm("rotate-dialog", t("agents.rotate.confirm"), t("agents.rotate.explain"), url ~ "/rotate", t("agents.rotate.submit"), t("common.cancel"), {}, danger=false) }}
+</section>
+{% endif %}
+{% endblock %}

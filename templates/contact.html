@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% set name = name_of(contact) or t("contacts.unknown").format(id=contact.id) %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ page.path }}">{{ t("contacts.back") }}</a>
+<h1><bdi dir="auto">{{ name }}</bdi></h1>
+{% include "partials/messages.html" %}
+{% if merge_failed %}
+<p class="message message-error" role="alert">{{ t("contacts.merge.failed") }}</p>
+{% endif %}
+<dl class="facts">
+  <dt>{{ t("contacts.column.messages") }}</dt>
+  <dd>{{ contact.message_count }}</dd>
+</dl>
+<section class="card" aria-labelledby="names-title">
+  <h2 id="names-title">{{ t("contacts.names.title") }}</h2>
+  <form class="stack" method="post" action="{{ url }}/name">
+    <div class="field">
+      <label for="name">{{ t("contacts.name.label") }}</label>
+      <input class="input" type="text" id="name" name="name" value="{{ typed }}" maxlength="{{ max_name }}" dir="auto" autocomplete="off" aria-describedby="name-hint{% if bad_name %} name-error{% endif %}"{% if bad_name %} aria-invalid="true"{% endif %}>
+      <p class="muted" id="name-hint">{{ t("contacts.name.hint") }}</p>
+      {% if bad_name %}
+      <p class="field-error" id="name-error" role="alert">{{ t("contacts.name.invalid").format(max=max_name) }}</p>
+      {% endif %}
+    </div>
+    <button type="submit" class="button button-primary">{{ t("chat.save") }}</button>
+  </form>
+  {% if contact.push_name %}
+  <h3>{{ t("contacts.name.own") }}</h3>
+  <p><bdi dir="auto">{{ contact.push_name }}</bdi></p>
+  {% endif %}
+  {% if contact.aliases %}
+  <h3>{{ t("contacts.name.earlier") }}</h3>
+  <ul>
+    {% for alias in contact.aliases %}
+    <li><bdi dir="auto">{{ alias }}</bdi></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+<section class="card" aria-labelledby="ids-title">
+  <h2 id="ids-title">{{ t("contacts.ids.title") }}</h2>
+  {% for platform, identities in platforms.items() %}
+  <h3>{{ t("nav.group." ~ platform) }}</h3>
+  <dl class="facts">
+    {% for identity in identities %}
+    <dt>{{ t("contacts.kind." ~ identity.kind) }}</dt>
+    <dd><bdi class="code" dir="ltr">{{ identity.value }}</bdi></dd>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <p>{{ t("contacts.ids.none") }}</p>
+  {% endfor %}
+</section>
+<details class="card fold" aria-labelledby="merge-title"{% if other_q or merge_failed %} open{% endif %}>
+  <summary><h2 id="merge-title">{{ t("contacts.merge.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("contacts.merge.explain") }}</p>
+  <form class="search" method="get" action="{{ url }}" role="search">
+    <div class="field">
+      <label for="other_q">{{ t("contacts.merge.search") }}</label>
+      <input class="input" type="search" id="other_q" name="other_q" value="{{ other_q }}" maxlength="100" dir="auto">
+    </div>
+    <button type="submit" class="button">{{ t("chats.search.submit") }}</button>
+  </form>
+  {% if others %}
+  <ul class="stack">
+    {% for other in others %}
+    {% set other_name = name_of(other) or t("contacts.unknown").format(id=other.id) %}
+    {% set identity = identity_of(other) %}
+    {% set told = t("contacts.identifier").format(platform=t("nav.group." ~ identity.platform), kind=t("contacts.kind." ~ identity.kind), value=identity.value) if identity else t("contacts.number").format(id=other.id) %}
+    <li>
+      <p><bdi dir="auto">{{ other_name }}</bdi></p>
+      <p class="muted">{{ told }}</p>
+      {{ confirm("merge-" ~ other.id, t("contacts.merge.confirm"), t("contacts.merge.confirm_text").format(other=other_name, identifier=told, name=name), url ~ "/merge", t("contacts.merge.submit"), t("common.cancel"), {"other": other.id}) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif other_q %}
+  <p>{{ t("contacts.merge.none") }}</p>
+  {% endif %}
+  {% if more %}
+  <p class="muted">{{ t("contacts.merge.more") }}</p>
+  {% endif %}
+  </div>
+</details>
+{% endblock %}

@@ -1,0 +1,65 @@
+name: test
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1" # every Monday: a dependency can become unsafe without a change here
+permissions:
+  contents: read
+concurrency: # a newer push to a branch replaces the older run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - &install
+        name: Install locked dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --quiet --require-hashes -r requirements-dev.txt
+      - &env
+        name: Write a throwaway .env
+        run: |
+          key=$(.venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          printf 'HOST=127.0.0.1\nPORT=8000\nFERNET_KEY=%s\n' "$key" > .env
+      - name: Nginx, to check every file the app can write for it
+        run: command -v nginx || { sudo apt-get update -qq && sudo apt-get install -y -qq nginx-core; }
+      - run: TEST_NGINX=$(command -v nginx) ./test.sh
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *python
+      - name: Install locked dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --quiet --require-hashes -r requirements-e2e.txt
+      - *env
+      - run: ./test.sh e2e
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *python
+      - *install
+      - name: Shell scripts
+        run: shellcheck --severity=warning deploy/*.sh test.sh
+      - name: Audit dependencies
+        run: .venv/bin/pip-audit --require-hashes --disable-pip -r requirements-e2e.txt

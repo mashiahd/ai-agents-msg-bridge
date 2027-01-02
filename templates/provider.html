@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+<nav class="actions kinds" aria-label="{{ t("green.choose") }}">
+  {% for name in chosen %}
+  <a class="button choice" href="{{ page.path }}?provider={{ name }}"{% if name == shown %} aria-current="true"{% endif %}><bdi>{{ t("capture.provider.name." ~ name) }}</bdi></a>
+  {% endfor %}
+</nav>
+{% if can_send.values() | select | list | length > 1 or (can_send[shown] and shown != in_use) %}
+<section class="card" aria-labelledby="use-title" data-testid="use-card">
+  <h2 id="use-title">{{ t("green.use.title") }}</h2>
+  <p>{{ t("green.use.about") }}</p>
+  <p class="status">{% with name = "ready" if shown == in_use else "waiting" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("green.use.now") }} <bdi>{{ t("capture.provider.name." ~ in_use) }}</bdi></span></p>
+  {% if shown != in_use %}
+  <form method="post" action="{{ page.path }}/use">
+    <input type="hidden" name="provider" value="{{ shown }}">
+    <button type="submit" class="button button-primary">{{ t("green.use.switch." ~ shown) }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% include "partials/provider_" ~ shown ~ ".html" %}
+<details class="card fold" aria-labelledby="capture-title" data-testid="capture-card"{% if capture_on or captured %} open{% endif %}>
+  <summary><h2 id="capture-title">{{ t("capture.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("capture.about").format(max=max_items) }}</p>
+  <p>{{ t("capture.warning") }}</p>
+  <p class="status">
+    {% with name = "ready" if capture_on else "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("capture.on" if capture_on else "capture.off") }}</span>
+  </p>
+  <p>{{ t("capture.kept").format(count=captured | length, max=max_items) }}</p>
+  {% if captured %}
+  {{ confirm("capture-clear", t("capture.confirm"), t("capture.confirm_note"), page.path ~ "/capture/clear", t("capture.stop_and_remove" if capture_on else "capture.remove"), t("common.cancel"), {}) }}
+  {% else %}
+  <form method="post" action="{{ page.path }}/capture/{{ "clear" if capture_on else "start" }}">
+    <button type="submit" class="button">{{ t("capture.stop" if capture_on else "capture.start") }}</button>
+  </form>
+  <p class="muted">{{ t("capture.empty") }}</p>
+  {% endif %}
+  {% for item in captured %}
+  <details>
+    <summary>{{ t("capture.item").format(number=loop.index) }} {% with seconds = item.at %}{% include "partials/time.html" %}{% endwith %}</summary>
+    {{ copy_button("capture-" ~ loop.index, t("copy.button"), t("copy.done")) }}
+    <pre class="code-block" id="capture-{{ loop.index }}" dir="ltr" tabindex="0" role="region" aria-label="{{ t("capture.item_label").format(number=loop.index) }}">{{ item.text }}</pre>
+  </details>
+  {% endfor %}
+  </div>
+</details>
+<details class="card fold" aria-labelledby="providers-title" data-testid="providers-card">
+  <summary><h2 id="providers-title">{{ t("capture.provider.title") }}</h2></summary>
+  <div class="fold-body">
+  <ul class="sources">
+    {% for provider in providers %}
+    <li data-testid="provider-{{ provider }}">
+      <h3><bdi>{{ t("capture.provider.name." ~ provider) }}</bdi></h3>
+      <p class="status">
+        {% with name = "ready" if provider in ready else "waiting" %}{% include "partials/icon.html" %}{% endwith %}
+        <span>{{ t("capture.provider.available" if provider in ready else "capture.provider.unavailable") }}</span>
+      </p>
+    </li>
+    {% endfor %}
+  </ul>
+  </div>
+</details>
+{% endblock %}

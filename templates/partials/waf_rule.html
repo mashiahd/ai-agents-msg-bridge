@@ -1,0 +1,78 @@
+{# One list and its rule. A save swaps the whole card, so the rule always belongs to what is stored. #}
+{% from "partials/copy.html" import copy_button %}
+{% set rule = card.rule %}
+<details class="card fold" id="rule-{{ rule }}" aria-labelledby="{{ rule }}-title" data-testid="rule-{{ rule }}"{% if is_part or card.saved or card.busy or card.refused is not none %} open{% endif %}>
+  <summary><h2 id="{{ rule }}-title">{{ t("waf.rule." ~ rule ~ ".title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("waf.rule." ~ rule ~ ".about") }}</p>
+  {% if rule == "webhooks" %}
+  <h3>{{ t("waf.providers.title") }}</h3>
+  <p>{{ t("waf.providers.about") }}</p>
+  <ul class="sources">
+    {% for provider in providers %}
+    <li>
+      <a class="button" href="{{ provider.url }}" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{{ provider.name }}</bdi> ↗</a>
+      <p class="muted">{{ t("waf.providers." ~ provider.key) }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="stack" method="post" action="{{ page.path }}/{{ rule }}" hx-post="{{ page.path }}/{{ rule }}" hx-target="#rule-{{ rule }}" hx-swap="outerHTML">
+    <div class="field">
+      <label for="{{ rule }}-networks">{{ t("waf.networks.label") }}</label>
+      {# The browser drops the first newline inside a textarea, so one is given to it. #}
+      <textarea class="input" id="{{ rule }}-networks" name="networks" rows="6" dir="ltr" autocomplete="off" spellcheck="false" placeholder="203.0.113.7&#10;198.51.100.0/24" aria-describedby="{{ rule }}-networks-hint{% if card.refused is not none %} {{ rule }}-networks-error{% endif %}"{% if card.refused is not none %} aria-invalid="true"{% endif %}>{{ "\n" }}{{ card.text }}</textarea>
+      <p class="muted" id="{{ rule }}-networks-hint">{{ t("waf.networks.hint").format(max=most) }}</p>
+      {% if card.refused is not none %}
+      <p class="field-error" id="{{ rule }}-networks-error" role="alert">
+        {% if card.too_many %}
+        {{ t("waf.too_many").format(max=most) }}
+        {% else %}
+        {{ t("waf.refused") }} <bdi dir="ltr">{{ card.refused }}</bdi>
+        {% endif %}
+      </p>
+      {% endif %}
+    </div>
+    <button type="submit" class="button button-primary" id="{{ rule }}-save">{{ t("waf.save") }}</button>
+  </form>
+  {% if card.busy %}
+  <p class="message message-error" role="alert">{{ t("error.busy") }}</p>
+  {% elif card.saved %}
+  <p class="message" role="status">{{ t("waf.saved" if card.expression else "waf.saved_empty") }}</p>
+  {% endif %}
+  <h3 id="{{ rule }}-expression-title">{{ t("waf.expression") }}</h3>
+  {% if not card.expression %}
+  <p class="muted" data-testid="{{ rule }}-no-rule">{{ t("waf.open") }}</p>
+  {% else %}
+  {% if card.too_long %}
+  <p class="message message-warning">{{ t("waf.too_long").format(max=longest) }}</p>
+  {% else %}
+  {{ copy_button(rule ~ "-expression", t("copy.button"), t("copy.done")) }}
+  {% endif %}
+  <pre class="code-block" id="{{ rule }}-expression" dir="ltr" tabindex="0" role="region" aria-labelledby="{{ rule }}-title {{ rule }}-expression-title">{{ card.expression }}</pre>
+  <p class="muted">{{ t("waf.rule." ~ rule ~ ".after") }}</p>
+  {% endif %}
+  {% if rule == "agents" %}
+  <h3>{{ t("waf.seen.title") }}</h3>
+  {% if not card.addresses %}
+  <p class="muted">{{ t("waf.seen.none") }}</p>
+  {% else %}
+  <ul class="sources">
+    {% for address in card.addresses %}
+    <li data-testid="seen-{{ "blocked" if address.state.startswith("blocked") else address.state }}">
+      <p><bdi dir="auto">{{ address.name }}</bdi> · <bdi dir="ltr">{{ address.ip }}</bdi></p>
+      <p class="muted">{% with seconds = address.at %}{% include "partials/time.html" %}{% endwith %}</p>
+      <p class="status">
+        {% with name = "missing" if address.state.startswith("blocked") else "ready" %}{% include "partials/icon.html" %}{% endwith %}
+        <span>{{ t("waf.seen." ~ address.state) }}</span>
+      </p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endif %}
+  </div>
+</details>
+{% if is_part %}
+<p id="waf-announce" hx-swap-oob="innerHTML">{{ t("error.busy") if card.busy else t("waf.saved" if card.expression else "waf.saved_empty") if card.saved }}</p>
+{% endif %}

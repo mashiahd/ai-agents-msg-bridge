@@ -1,0 +1,5 @@
+{% if problem %}
+<span class="field-error">{{ t("problem." ~ problem).format(max=max) }}</span>
+{% else %}
+<span>{{ t("chat.alias.available") }}</span>
+{% endif %}

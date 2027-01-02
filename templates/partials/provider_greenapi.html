@@ -1,0 +1,76 @@
+{# The setup of GREEN-API: three values, then one button that sets up their side too. #}
+{% from "partials/confirm.html" import confirm %}
+{% set invalid = green.get("invalid", []) %}
+{% set problem = green.get("problem") %}
+{% set state_at = stored.get("greenapi_state_at") %}
+{% set has_account = token.is_set and stored.get("greenapi_url") and stored.get("greenapi_instance") %}
+{% set state = stored.get("greenapi_state") %}
+{% set is_bad = state in ["notAuthorized", "blocked"] %}
+{% if not is_green_set_up %}
+<p class="lead">{{ t("green.intro") }}</p>
+{% endif %}
+<details class="card fold" aria-labelledby="green-account-title"{% if not has_account or invalid %} open{% endif %}>
+  <summary><h2 id="green-account-title">{{ t("green.account.title") }}</h2>{% if has_account %} <span class="fold-state">{% with name = "ready" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("telegram.step.done") }}</span></span>{% endif %}</summary>
+  <div class="fold-body">
+  <ol class="steps">
+    <li>{{ t("green.account.step.open") }} <a href="https://console.green-api.com" target="_blank" rel="noopener noreferrer" dir="ltr">console.green-api.com</a></li>
+    <li>{{ t("green.account.step.instance") }}</li>
+    <li>{{ t("green.account.step.scan") }}</li>
+    <li>{{ t("green.account.step.copy") }}</li>
+  </ol>
+  <form class="stack" method="post" action="{{ page.path }}/greenapi">
+    {% for field, mode, value in [("api_url", "url", green.get("api_url", stored.get("greenapi_url"))), ("instance", "numeric", green.get("instance", stored.get("greenapi_instance"))), ("token", "text", "")] %}
+    <div class="field">
+      <label for="green-{{ field }}"><bdi dir="ltr">{{ t("green.account." ~ field) }}</bdi></label>
+      <input class="input" type="{{ "password" if field == "token" else "text" }}" id="green-{{ field }}" name="{{ field }}" value="{{ value or "" }}" inputmode="{{ mode }}" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" aria-describedby="green-{{ field }}-hint{% if field in invalid %} green-{{ field }}-error{% endif %}"{% if field in invalid %} aria-invalid="true"{% endif %}>
+      <p class="muted" id="green-{{ field }}-hint">{% if field == "token" and token.is_set %}{{ t("green.account.token_keep").format(last4=token.last4) }}{% else %}{{ t("green.account." ~ field ~ "_hint") }}{% endif %}</p>
+      {% if field in invalid %}
+      <p class="field-error" id="green-{{ field }}-error" role="alert">{{ t("green.account." ~ field ~ "_bad") }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="button{% if not has_account %} button-primary{% endif %}">{{ t("green.account.save") }}</button>
+  </form>
+  </div>
+</details>
+<section class="card" id="green-connect" aria-labelledby="green-connect-title" data-testid="green-connect">
+  <h2 id="green-connect-title">{{ t("green.connect.title") }}</h2>
+  <p>{{ t("green.connect.about") }}</p>
+  {% if problem %}
+  <p class="field-error" role="alert" data-testid="green-problem">{{ t("green.problem." ~ problem) }}</p>
+  {% endif %}
+  {% if not has_account %}
+  <p class="status">{% with name = "lock" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("telegram.state.no_api_key") }}</span></p>
+  {% elif not is_public %}
+  <p class="status">{% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("green.problem.no_address") }} <a href="/admin/address">{{ t("pages.address.title") }}</a></span></p>
+  {% else %}
+  {% if is_green_set_up %}
+  <p class="status" data-testid="green-state">
+    {% with name = "missing" if is_bad else "ready" if state == "authorized" else "waiting" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("green.state." ~ (state or "unknown")) }}{% if state_at %} {% with seconds = state_at | int %}{% include "partials/time.html" %}{% endwith %}{% endif %}</span>
+  </p>
+  {% if not state %}
+  <p class="muted">{{ t("green.connect.restart") }}</p>
+  {% endif %}
+  <div class="actions">
+    <form method="post" action="{{ page.path }}/greenapi/check">
+      <button type="submit" class="button{% if not state %} button-primary{% endif %}">{{ t("green.check") }}</button>
+    </form>
+    <form method="post" action="{{ page.path }}/greenapi/connect">
+      <button type="submit" class="button">{{ t("green.connect.again") }}</button>
+    </form>
+  </div>
+  {% else %}
+  <form method="post" action="{{ page.path }}/greenapi/connect">
+    <button type="submit" class="button button-primary">{{ t("green.connect.submit") }}</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% if token.is_set or is_green_set_up %}
+<section class="card" aria-labelledby="green-remove-title">
+  <h2 id="green-remove-title">{{ t("green.remove.title") }}</h2>
+  <p>{{ t("green.remove.note") }}</p>
+  {{ confirm("remove-greenapi", t("green.remove.confirm"), t("green.remove.note"), page.path ~ "/greenapi/remove", t("green.remove.submit"), t("common.cancel"), {}) }}
+</section>
+{% endif %}

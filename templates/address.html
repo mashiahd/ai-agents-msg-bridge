@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+{% if refused %}
+<p class="message message-error" role="alert">{{ t("address.refused") }}</p>
+{% endif %}
+{% if unknown_proxy %}
+<div class="message message-warning" role="status">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <p>{{ t("address.unknown_proxy").format(address="\u2066" ~ unknown_proxy ~ "\u2069") }}</p>
+</div>
+{% endif %}
+<section class="card" aria-labelledby="now-title" data-testid="in-force">
+  <h2 id="now-title">{{ t("address.now.title") }}</h2>
+  <dl class="facts">
+    <dt>{{ t("address.now.inside") }}</dt>
+    <dd><a href="{{ direct }}" dir="ltr">{{ direct }}</a></dd>
+    <dt>{{ t("address.now.public") }}</dt>
+    <dd>{% if public %}<a href="{{ public }}" dir="ltr">{{ public }}</a>{% else %}{{ t("address.now.none") }}{% endif %}</dd>
+    <dt>{{ t("address.now.proxies") }}</dt>
+    <dd>{% if in_force.proxy_addresses %}<bdi dir="ltr">{{ in_force.proxy_addresses | replace(",", ", ") }}</bdi>{% else %}{{ t("address.now.none") }}{% endif %}</dd>
+  </dl>
+</section>
+<section class="card" aria-labelledby="form-title">
+  <h2 id="form-title">{{ t("address.form.title") }}</h2>
+  <form class="stack" method="post" action="{{ page.path }}">
+    {% for name in ["public_host", "proxy_addresses"] %}
+    <div class="field">
+      <label for="{{ name }}">{{ t("address." ~ name ~ ".label") }}</label>
+      <input class="input" type="text" id="{{ name }}" name="{{ name }}" value="{{ values[name] }}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="{{ name }}-hint{% if name in refused %} {{ name }}-error{% endif %}"{% if name in refused %} aria-invalid="true"{% endif %}>
+      <p class="muted" id="{{ name }}-hint">{{ t("address." ~ name ~ ".hint") }}</p>
+      {% if name in refused %}
+      <p class="field-error" id="{{ name }}-error">{{ t("address." ~ name ~ ".wrong") }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="button button-primary">{{ t("chat.save") }}</button>
+  </form>
+</section>
+<section class="card" aria-labelledby="nginx-title">
+  <h2 id="nginx-title">{{ t("address.nginx.title") }}</h2>
+  <p>{{ t("address.nginx.about") }}</p>
+  {% if not public %}
+  <p class="status news-bad">{% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("address.nginx.no_host") }} <a href="#public_host">{{ t("address.public_host.label") }}</a></span></p>
+  {% endif %}
+  <form class="stack" method="post" action="{{ page.path }}/nginx#nginx-title">
+    <div class="field">
+      <label for="port">{{ t("address.ask.port") }}</label>
+      <input class="input" type="text" id="port" name="port" value="{{ proxy.port }}" inputmode="numeric" maxlength="5" dir="ltr" required aria-describedby="port-hint{% if problem %} port-error{% endif %}"{% if problem %} aria-invalid="true"{% endif %}>
+      <p class="muted" id="port-hint">{{ t("address.ask.port_hint") }}</p>
+      {% if problem %}
+      <p class="field-error" id="port-error" role="alert">{{ t("address.ask.wrong." ~ problem).format(ports=ports) }}</p>
+      {% endif %}
+    </div>
+    {% for name, chosen in [("verify", proxy.verify), ("cloudflare", proxy.cloudflare)] %}
+    <fieldset class="field" aria-describedby="{{ name }}-hint">
+      <legend>{{ t("address.ask." ~ name) }}</legend>
+      <div class="checks">
+        {% for value in ["on", "off"] %}
+        <label class="check" for="{{ name }}-{{ value }}">
+          <input type="radio" id="{{ name }}-{{ value }}" name="{{ name }}" value="{{ value }}"{% if (value == "on") == chosen %} checked{% endif %}>
+          <span>{{ t("address.ask." ~ ("yes" if value == "on" else "no")) }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="muted" id="{{ name }}-hint">{{ t("address.ask." ~ name ~ "_hint") }}</p>
+    </fieldset>
+    {% endfor %}
+    <button type="submit" class="button button-primary">{{ t("address.ask.submit") }}</button>
+  </form>
+  {% if proxy.cloudflare %}
+  <h3>{{ t("address.ranges.title") }}</h3>
+  <p>{{ t("address.ranges.about").format(count=ranges, date="\u2066" ~ ranges_date ~ "\u2069") }}</p>
+  <form method="post" action="{{ page.path }}/cloudflare">
+    <button type="submit" class="button">{{ t("address.ranges.submit") }}</button>
+  </form>
+  {% endif %}
+  {% if nginx %}
+  <h3 id="nginx-ready">{{ t("address.nginx.ready") }}</h3>
+  <ol class="steps">
+    {% for step in (["certificate"] if proxy.verify else []) + ["paste", "proxy", "firewall"] %}
+    <li>{{ t("address.nginx." ~ step) }}</li>
+    {% endfor %}
+  </ol>
+  {{ copy_button("nginx", t("copy.button"), t("copy.done")) }}
+  <pre class="code-block" id="nginx" dir="ltr" tabindex="0" role="group" aria-labelledby="nginx-ready">{{ nginx }}</pre>
+  {% endif %}
+</section>
+{% if certificate %}
+<details class="card fold" aria-labelledby="certificate-title">
+  <summary><h2 id="certificate-title">{{ t("address.certificate.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("address.certificate.about") }}</p>
+  <p>{{ t("address.certificate.days").format(days=days_left) }}</p>
+  {{ copy_button("certificate", t("copy.button"), t("copy.done")) }}
+  <pre class="code-block" id="certificate" dir="ltr" tabindex="0" role="group" aria-labelledby="certificate-title">{{ certificate }}</pre>
+  <p class="muted">{{ t("address.certificate.renew_about") }}</p>
+  <pre class="code-block" dir="ltr">sudo systemctl restart {{ service }}</pre>
+  {{ confirm("renew-dialog", t("address.certificate.confirm"), t("address.certificate.renew_about"), page.path ~ "/certificate", t("address.certificate.renew"), t("common.cancel"), {}) }}
+  </div>
+</details>
+{% endif %}
+{% endblock %}

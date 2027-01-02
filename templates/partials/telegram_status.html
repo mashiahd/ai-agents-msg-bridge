@@ -1,0 +1,70 @@
+{% from "partials/confirm.html" import confirm %}
+<section class="card" id="telegram-status" aria-labelledby="telegram-status-title" data-testid="telegram-status"{% if poll %} hx-get="{{ page.path }}/status?shown={{ poll }}" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{% endif %}>
+  <h2 id="telegram-status-title">{{ t("telegram.status.title") }}</h2>
+  {% if state not in ["connected", "reconnecting"] %}
+  <p>{{ t("telegram.scan.why") }}</p>
+  {% endif %}
+  <p class="status">
+    {% with name = icon %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("telegram.state." ~ state) }}</span>
+  </p>
+  {% if problem %}
+  <p class="field-error" role="alert">{{ t("telegram.problem." ~ problem) }}</p>
+  {% endif %}
+  {% if state == "connected" %}
+  <p>{{ t("telegram.next.approve") }} <a href="{{ chats_path }}">{{ t("telegram.next.chats") }}</a></p>
+  {% endif %}
+  {% if state == "logged_out" %}
+  <p>{{ t("telegram.connect.explain") }}</p>
+  {% endif %}
+  {% if state in ["logged_out", "lost"] %}
+  <form method="post" action="{{ page.path }}/login">
+    <button type="submit" class="button button-primary">{{ t("telegram.connect.submit") }}</button>
+  </form>
+  {% endif %}
+  {% if state == "scan" %}
+  <p class="message message-warning small-screen-only">
+    {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("telegram.scan.phone") }}</span>
+  </p>
+  {% if qr %}
+  <svg class="qr" viewBox="0 0 {{ qr.size }} {{ qr.size }}" role="img" aria-label="{{ t("telegram.scan.qr") }}" shape-rendering="crispEdges">
+    <rect class="qr-paper" width="{{ qr.size }}" height="{{ qr.size }}"></rect>
+    <path class="qr-ink" d="{{ qr.path }}"></path>
+  </svg>
+  {% endif %}
+  <ol class="steps">
+    <li>{{ t("telegram.scan.step.open") }}</li>
+    <li>{{ t("telegram.scan.step.devices") }}</li>
+    <li>{{ t("telegram.scan.step.scan") }}</li>
+  </ol>
+  <p class="muted">{{ t("telegram.scan.renews") }}</p>
+  {% endif %}
+  {% if state == "password" %}
+  <form class="field" method="post" action="{{ page.path }}/password">
+    <label for="password">{{ t("telegram.password.label") }}</label>
+    <input class="input" type="password" id="password" name="password" autocomplete="off" maxlength="{{ longest }}" dir="ltr" required aria-describedby="password-hint{% if invalid_password %} password-error{% endif %}"{% if invalid_password %} aria-invalid="true"{% endif %}>
+    <p class="muted" id="password-hint">{{ t("telegram.password.hint") }}</p>
+    {% if invalid_password %}
+    <p class="field-error" id="password-error" role="alert">{{ t("telegram.password.invalid").format(max=longest) }}</p>
+    {% endif %}
+    <div class="actions">
+      <button type="submit" class="button button-primary">{{ t("telegram.password.submit") }}</button>
+    </div>
+  </form>
+  {% endif %}
+  {% if state in ["starting", "scan", "password"] %}
+  <form method="post" action="{{ page.path }}/cancel">
+    <button type="submit" class="button">{{ t("common.cancel") }}</button>
+  </form>
+  {% endif %}
+  {% if state in ["connected", "reconnecting", "lost"] %}
+  {{ confirm("telegram-logout", t("telegram.logout.confirm"), t("telegram.logout.explain"), page.path ~ "/logout", t("telegram.logout.submit"), t("common.cancel"), {}) }}
+  {% endif %}
+  {% if poll %}
+  <a class="no-script-only" href="{{ page.path }}">{{ t("telegram.refresh") }}</a>
+  {% endif %}
+</section>
+{% if announce %}
+<p id="telegram-announce" hx-swap-oob="innerHTML">{{ t("telegram.state." ~ state) }}{% if problem %} {{ t("telegram.problem." ~ problem) }}{% endif %}</p>
+{% endif %}

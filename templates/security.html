@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% macro password_field(id) %}
+{% set wrong = problem and problem[0] == "password" %}
+<div class="field">
+  <label for="{{ id }}">{{ t("security.password.confirm") }}</label>
+  <input class="input" type="password" id="{{ id }}" name="password" dir="ltr" autocomplete="current-password" maxlength="128" required{% if wrong %} aria-invalid="true" aria-describedby="{{ id }}-error"{% endif %}>
+  {% if wrong %}
+  <p class="field-error" id="{{ id }}-error" role="alert">{{ t("security.problem." ~ problem[1]).format(seconds=seconds) }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+{% if not account %}
+<section class="card" aria-labelledby="account-title">
+  <h2 id="account-title">{{ t("security.password.title") }}</h2>
+  <p>{{ t("login.no_account") }}</p>
+  <pre class="code-block" dir="ltr">sudo {{ folder }}/deploy/password.sh</pre>
+</section>
+{% else %}
+<section class="card" id="otp" aria-labelledby="otp-title">
+  <h2 id="otp-title">{{ t("security.otp.title") }}</h2>
+  {% if qr %}
+  <p class="status">
+    {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("security.otp.off") }}</span>
+  </p>
+  <p>{{ t("security.otp.scan") }}</p>
+  <svg class="qr" viewBox="0 0 {{ qr.size }} {{ qr.size }}" role="img" aria-label="{{ t("security.otp.qr") }}" shape-rendering="crispEdges">
+    <rect class="qr-paper" width="{{ qr.size }}" height="{{ qr.size }}"></rect>
+    <path class="qr-ink" d="{{ qr.path }}"></path>
+  </svg>
+  <p id="otp-by-hand">{{ t("security.otp.by_hand") }}</p>
+  <pre class="code-block" id="otp-secret" dir="ltr" tabindex="0" role="region" aria-labelledby="otp-by-hand">{{ secret }}</pre>
+  {{ copy_button("otp-secret", t("copy.button"), t("copy.done")) }}
+  <form class="stack" method="post" action="{{ page.path }}/otp/confirm">
+    <div class="field">
+      <label for="code">{{ t("security.otp.code") }}</label>
+      <input class="input" type="text" id="code" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required{% if problem %} aria-invalid="true" aria-describedby="code-error"{% endif %}>
+      {% if problem %}
+      <p class="field-error" id="code-error" role="alert">{{ t("security.problem.code") }}</p>
+      {% endif %}
+    </div>
+    <button type="submit" class="button button-primary">{{ t("security.otp.confirm") }}</button>
+  </form>
+  {% elif account.otp_enabled_at %}
+  <p class="status">
+    {% with name = "ready" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("security.otp.on") }}</span>
+  </p>
+  <h3>{{ t("security.recovery.title") }}</h3>
+  <p>{{ t("security.recovery.left").format(count=codes_left) if codes_left else t("security.recovery.none") }}</p>
+  <form method="post" action="{{ page.path }}/otp/codes">
+    <button type="submit" class="button">{{ t("security.recovery.make") }}</button>
+  </form>
+  <h3>{{ t("security.otp.stop_title") }}</h3>
+  <p>{{ t("security.otp.lost") }}</p>
+  <pre class="code-block" dir="ltr">sudo {{ folder }}/deploy/password.sh --otp-off</pre>
+  <form class="stack" method="post" action="{{ page.path }}/otp/stop#otp">
+    {{ password_field("otp-password") }}
+    <button type="submit" class="button button-danger">{{ t("security.otp.stop") }}</button>
+  </form>
+  {% else %}
+  <p class="status">
+    {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("security.otp.off") }}</span>
+  </p>
+  <p>{{ t("security.otp.about") }}</p>
+  <form class="stack" method="post" action="{{ page.path }}/otp/start#otp">
+    {{ password_field("otp-password") }}
+    <button type="submit" class="button button-primary">{{ t("security.otp.start") }}</button>
+  </form>
+  {% endif %}
+</section>
+<details class="card fold" aria-labelledby="account-title">
+  <summary><h2 id="account-title">{{ t("security.password.title") }}</h2></summary>
+  <div class="fold-body">
+  <dl class="facts">
+    <dt>{{ t("login.username") }}</dt>
+    <dd><bdi dir="ltr">{{ account.username }}</bdi></dd>
+    <dt>{{ t("security.password.changed") }}</dt>
+    <dd>{% with seconds = account.password_changed_at %}{% include "partials/time.html" %}{% endwith %}</dd>
+  </dl>
+  <p>{{ t("security.password.how") }}</p>
+  <pre class="code-block" id="password-command" dir="ltr">sudo {{ folder }}/deploy/password.sh</pre>
+  {{ copy_button("password-command", t("copy.button"), t("copy.done")) }}
+  </div>
+</details>
+{% endif %}
+<section class="card" aria-labelledby="sessions-title">
+  <h2 id="sessions-title">{{ t("security.sessions.title") }}</h2>
+  <p class="muted">{{ t("security.sessions.about").format(days=days) }}</p>
+  {% if sessions %}
+  <ul class="sources">
+    {% for session in sessions %}
+    <li>
+      <p>
+        <bdi dir="ltr">{{ session.address }}</bdi>
+        {% if session.token_hash == current %}
+        <span class="chat-type">{{ t("security.sessions.this") }}</span>
+        {% endif %}
+      </p>
+      <p class="muted"><bdi dir="ltr">{{ session.user_agent or "?" }}</bdi></p>
+      <p class="muted">{{ t("security.sessions.seen") }} {% with seconds = session.last_seen_at %}{% include "partials/time.html" %}{% endwith %}</p>
+      {% if session.token_hash != current %}
+      <form method="post" action="{{ page.path }}/end">
+        <input type="hidden" name="session" value="{{ session.token_hash }}">
+        <button type="submit" class="button" aria-label="{{ t("security.sessions.end_named").format(address=session.address) }}">{{ t("security.sessions.end") }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if sessions | length > 1 %}
+  <form method="post" action="{{ page.path }}/others">
+    <button type="submit" class="button">{{ t("security.sessions.others") }}</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <p>{{ t("security.sessions.none") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

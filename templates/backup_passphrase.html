@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("backups.passphrase.new_title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("backups.passphrase.new_title") }}</h1>
+<div class="card">
+  <div class="field">
+    <label for="passphrase">{{ t("backups.passphrase.label") }}</label>
+    <input class="input code" type="text" id="passphrase" value="{{ passphrase }}" readonly dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="passphrase-hint passphrase-older">
+    <p class="field-error" id="passphrase-hint">{{ t("backups.passphrase.once") }}</p>
+    <p id="passphrase-older">{{ t("backups.passphrase.older").format(days=keep_days) }}</p>
+  </div>
+  {{ copy_button("passphrase", t("copy.button"), t("copy.done")) }}
+  <a class="button" href="{{ page.path }}">{{ t("backups.passphrase.continue") }}</a>
+</div>
+{% endblock %}

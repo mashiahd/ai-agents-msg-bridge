@@ -1,0 +1,6 @@
+{% macro copy_button(target, label, copied) %}
+<div class="actions copy">
+  <button type="button" class="button" data-copy="{{ target }}" data-copy-status="{{ target }}-copied" data-copied="{{ copied }}">{{ label }}</button>
+  <span class="copied" id="{{ target }}-copied" aria-live="polite"></span>
+</div>
+{% endmacro %}

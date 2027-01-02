@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t("confirm.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("confirm.title") }}</h1>
+<p class="lead">{{ t("confirm.about").format(minutes=minutes) }}</p>
+{% if typed is not none %}
+<p class="lead">{{ t("confirm.goes_on") }}</p>
+{% endif %}
+{% set name = "password" if typed is none else field %}
+<form class="card" method="post" action="{{ "/admin/confirm" if typed is none else back }}" data-testid="confirm">
+  {% if typed is none %}
+  <input type="hidden" name="back" value="{{ back }}">
+  {% else %}
+  {% for carried, value in typed %}
+  <input type="hidden" name="{{ carried }}" value="{{ value }}" data-carried>
+  {% endfor %}
+  {% endif %}
+  <div class="field">
+    <label for="password">{{ t("security.password.confirm") }}</label>
+    <input class="input" type="password" id="password" name="{{ name }}" dir="ltr" autocomplete="current-password" maxlength="128" required autofocus{% if problem %} aria-invalid="true" aria-describedby="password-error"{% endif %}>
+    {% if problem %}
+    <p class="field-error" id="password-error" role="alert">{{ t("security.problem." ~ problem).format(seconds=seconds) }}</p>
+    {% endif %}
+  </div>
+  <div class="actions">
+    <button type="submit" class="button button-primary">{{ t("confirm.submit") }}</button>
+    <a class="button" href="{{ page.path }}">{{ t("common.cancel") }}</a>
+  </div>
+</form>
+{% endblock %}

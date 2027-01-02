@@ -1,0 +1,19 @@
+<form class="preferences" method="post" action="/admin/preferences">
+  <input type="hidden" name="page" value="{{ page.key }}">
+  <fieldset data-testid="pref-theme">
+    <legend class="group-title">{{ t("prefs.theme.label") }}</legend>
+    <div class="choices">
+      {% for choice in themes %}
+      <button type="submit" class="button choice" name="theme" value="{{ choice }}" aria-pressed="{{ "true" if choice == theme else "false" }}">{{ t("prefs.theme." ~ choice) }}</button>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset data-testid="pref-lang">
+    <legend class="group-title">{{ t("prefs.language") }}</legend>
+    <div class="choices">
+      {% for choice, choice_name in language_names %}
+      <button type="submit" class="button choice" name="lang" value="{{ choice }}" lang="{{ choice }}" aria-pressed="{{ "true" if choice == language else "false" }}">{{ choice_name }}</button>
+      {% endfor %}
+    </div>
+  </fieldset>
+</form>

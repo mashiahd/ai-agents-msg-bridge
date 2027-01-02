@@ -1,0 +1,81 @@
+# Nginx site for the machine in front of the app. Written by the Address page of the app.
+# Replace what is in angle brackets before use.
+
+# At most 10 login tries a minute from one address. The name must differ from the other sites here.
+limit_req_zone $binary_remote_addr zone={{ zone }}_login:1m rate=10r/m;
+
+server {
+    listen {{ port }} ssl;
+    server_name {{ public_host or "_" }};
+
+    ssl_certificate     <path to the public certificate>;
+    ssl_certificate_key <path to the public certificate key>;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+{% if cloudflare %}
+    # The addresses of Cloudflare from {{ ranges_date }}, so that the real visitor is seen.
+    # Compare them now and then with https://www.cloudflare.com/ips-v4/
+{% for range in ranges %}
+    set_real_ip_from {{ range }};
+{% endfor %}
+    real_ip_header CF-Connecting-IP;
+
+{% endif %}
+{% if public_host %}
+    # Only the exact name. Nginx also sends unknown names to the first site it has, and another
+    # spelling (a final dot, a port) could get past rules in front of this server.
+    if ($http_host != "{{ visitor_host }}") {
+        return 421;
+    }
+
+{% endif %}
+    client_max_body_size 6m;
+
+    # The default access log records full request paths, which include chat names.
+    # Restrict who can read it, or set "access_log off;" here.
+
+{% if verify %}
+    # TLS to the app, checked against the app's own certificate (shown on its Address page).
+    # When that certificate is renewed, replace this file too.
+    proxy_ssl_verify              on;
+    proxy_ssl_trusted_certificate <path to the app certificate, app.crt>;
+    proxy_ssl_name                {{ tls_name }};
+    proxy_ssl_server_name         on;
+{% else %}
+    # TLS to the app, but Nginx does not check who answers.
+{% endif %}
+    proxy_ssl_protocols           TLSv1.2 TLSv1.3;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              {% if public_host %}"{{ visitor_host }}"{% else %}$http_host{% endif %};
+    # Exactly the address Nginx saw. What a visitor writes into these headers is thrown away.
+    proxy_set_header X-Forwarded-For   $remote_addr;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Request-ID      $request_id;
+
+    # for monitoring on the app server only
+    location = /health {
+        return 404;
+    }
+
+    location ^~ /admin/login {
+        limit_req zone={{ zone }}_login burst=10 nodelay;
+        limit_req_status 429;
+        client_max_body_size 8k;
+        proxy_pass https://{{ app }};
+    }
+
+    # a database backup is much larger than any other upload
+    location = /admin/backups/restore {
+        client_max_body_size {{ "100m" if cloudflare else "101m" }};
+        proxy_read_timeout 300s;
+        proxy_pass https://{{ app }};
+    }
+
+    location / {
+        proxy_pass https://{{ app }};
+    }
+}

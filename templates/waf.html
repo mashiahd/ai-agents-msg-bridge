@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+<p class="lead">{{ t("waf.not_applied") }}</p>
+{% if host %}
+<p class="lead">{{ t("waf.host") }} <bdi dir="ltr">{{ host }}</bdi></p>
+{% else %}
+<div class="message message-warning">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <p>{{ t("waf.no_host") }}</p>
+</div>
+{% endif %}
+{# Outside the swapped cards, so a screen reader hears that a save worked. #}
+<p class="visually-hidden" id="waf-announce" aria-live="polite"></p>
+{% for card in cards %}
+{% include "partials/waf_rule.html" %}
+{% endfor %}
+<details class="card fold" aria-labelledby="steps-title">
+  <summary><h2 id="steps-title">{{ t("waf.steps.title") }}</h2></summary>
+  <div class="fold-body">
+  <ol class="steps">
+    {% for step in ["open", "create", "edit", "paste", "block"] %}
+    <li>{{ t("waf.steps." ~ step) }}</li>
+    {% endfor %}
+  </ol>
+  </div>
+</details>
+{% include "partials/waf_limit.html" %}
+{% endblock %}

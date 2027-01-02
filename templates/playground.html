@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages.playground.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages.playground.title") }}</h1>
+<p class="lead">{{ t("pages.playground.description") }}</p>
+<section aria-labelledby="agent-title">
+  <h2 class="section-title" id="agent-title">{{ t("playground.agent") }}</h2>
+  <nav class="actions" aria-label="{{ t("playground.agent") }}">
+    {% for agent in agents %}
+    <a class="button choice" href="{{ page.path }}?agent={{ agent.id }}"{% if agent.id == playing.id %} aria-current="true"{% endif %}><bdi dir="auto">{{ agent.name }}</bdi></a>
+    {% endfor %}
+    <a class="button choice" href="{{ page.path }}?agent={{ everything }}"{% if not playing.id %} aria-current="true"{% endif %}>{{ t("playground.everything") }}</a>
+  </nav>
+</section>
+{% if not kinds %}
+<div class="empty-state" data-testid="playground-empty">
+  {% with name = page.icon %}{% include "partials/icon.html" %}{% endwith %}
+  <p class="empty-title">{{ t("playground.empty") }}</p>
+  <p class="muted">{{ t("playground.empty_detail") }}</p>
+</div>
+{% else %}
+<form class="playground" method="post" action="{{ page.path }}#output" hx-post="{{ page.path }}" hx-target="#output" hx-swap="outerHTML show:top" hx-sync="this:replace">
+  <input type="hidden" name="agent" value="{{ playing.id or everything }}">
+  <h2 class="section-title">{{ t("playground.chats") }}</h2>
+  <p class="muted">{{ t("playground.hint") }}</p>
+  {% for kind, chats in kinds %}
+  <fieldset class="card" data-testid="playground-{{ kind }}">
+    <legend class="visually-hidden">{{ t("chats.kind." ~ kind) }}</legend>
+    <div class="pick-head">
+      <h3 aria-hidden="true">{{ t("chats.kind." ~ kind) }}</h3>
+      <button type="button" class="button" data-check-all hidden>{{ t("playground.pick_all") }}</button>
+    </div>
+    {% for chat in chats %}
+    {% set ask = asks.get(chat.id) %}
+    {% set name = chat.title or chat.alias %}
+    <div class="pick">
+      <label class="check">
+        <input type="checkbox" name="chat" value="{{ chat.id }}"{% if chat.id in picked %} checked{% endif %}>
+        {% with brand = chat.platform %}{% include "partials/brand.html" %}{% endwith %}
+        <bdi dir="auto">{{ name }}</bdi>
+      </label>
+      <div class="pick-range" role="group" aria-label="{{ name }}">
+        <div class="field">
+          <label for="days-{{ chat.id }}">{{ t("playground.days") }}</label>
+          <input class="input" type="number" id="days-{{ chat.id }}" name="days-{{ chat.id }}" value="{{ ask.days if ask else chat.retention_days }}" min="1" max="{{ most_days }}" dir="ltr">
+        </div>
+        <div class="field">
+          <label for="from-{{ chat.id }}">{{ t("playground.from") }}</label>
+          <input class="input" type="date" id="from-{{ chat.id }}" name="from-{{ chat.id }}" value="{{ ask.from_date if ask }}" dir="ltr">
+        </div>
+        <div class="field">
+          <label for="limit-{{ chat.id }}">{{ t("playground.limit") }}</label>
+          <input class="input" type="number" id="limit-{{ chat.id }}" name="limit-{{ chat.id }}" value="{{ ask.limit if ask }}" min="1" max="{{ playing.max_messages }}" placeholder="{{ playing.max_messages }}" dir="ltr">
+        </div>
+        <p class="muted">{{ t("playground.kept_one") if chat.retention_days == 1 else t("playground.kept").format(days=chat.retention_days) }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <button type="submit" class="button button-primary" id="run">{{ t("playground.run") }}</button>
+</form>
+{% endif %}
+<p class="visually-hidden" id="playground-announce" aria-live="polite"></p>
+{% include "partials/playground_output.html" %}
+{% endblock %}

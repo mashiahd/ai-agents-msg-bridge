@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ t("contacts.missing.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("contacts.missing.title") }}</h1>
+<p class="lead">{{ t("contacts.missing.detail") }}</p>
+<p><a class="button" href="{{ page.path }}">{{ t("contacts.back") }}</a></p>
+{% endblock %}

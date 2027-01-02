@@ -1,0 +1,595 @@
+openapi: 3.1.0
+info:
+  title: ai-agents-msg-bridge
+  version: 0.1.0
+paths:
+  /healthz:
+    get:
+      tags:
+      - health
+      summary: Healthz
+      description: Say that the app is up. Public, no details.
+      operationId: healthz_healthz_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alive'
+  /health:
+    get:
+      tags:
+      - health
+      summary: Health
+      description: Say how the parts are doing. For this machine and the admin only.
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /webhook/wasender:
+    post:
+      tags:
+      - webhooks
+      summary: Wasender
+      description: Take WhatsApp events from WasenderAPI. It sends its secret as is
+        in X-Webhook-Signature.
+      operationId: wasender_webhook_wasender_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: boolean
+                type: object
+                title: Response Wasender Webhook Wasender Post
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '413':
+          description: Content Too Large
+        '503':
+          description: Service Unavailable
+  /webhook/greenapi:
+    post:
+      tags:
+      - webhooks
+      summary: Greenapi
+      description: 'Take WhatsApp events from GREEN-API. It sends the secret we gave
+        it as `Authorization: Bearer <secret>`.'
+      operationId: greenapi_webhook_greenapi_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: boolean
+                type: object
+                title: Response Greenapi Webhook Greenapi Post
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '413':
+          description: Content Too Large
+        '503':
+          description: Service Unavailable
+  /api/chats:
+    get:
+      tags:
+      - agents
+      summary: List Chats
+      description: List the chats this agent may read.
+      operationId: list_chats_api_chats_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: platform
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Platform'
+          - type: 'null'
+          title: Platform
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                title: Response List Chats Api Chats Get
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '429':
+          description: Too Many Requests
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{platform}/chats/{alias}/messages:
+    get:
+      tags:
+      - agents
+      summary: Read Messages
+      description: Read one chat as a compact transcript. Needs `days` or `from_date`.
+      operationId: read_messages_api__platform__chats__alias__messages_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: platform
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Platform
+      - name: alias
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Alias
+      - name: days
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Days
+      - name: from_date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Date
+      - name: limit
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          title: Limit
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 9223372036854775807
+            minimum: 1
+          - type: 'null'
+          title: Before Id
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          default: compact
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '429':
+          description: Too Many Requests
+        '404':
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - agents
+      summary: Send Message
+      description: Write to one chat from the owner's number. WhatsApp only, and only
+        where the owner allowed it.
+      operationId: send_message_api__platform__chats__alias__messages_post
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: platform
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Platform
+      - name: alias
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Alias
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Send Message Api  Platform  Chats  Alias  Messages
+                  Post
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '429':
+          description: Too Many Requests
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '413':
+          description: Content Too Large
+        '422':
+          description: Unprocessable Content
+        '502':
+          description: Bad Gateway
+        '503':
+          description: Service Unavailable
+        '504':
+          description: Gateway Timeout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              description: What an agent wants to say.
+              properties:
+                text:
+                  description: 1 to 4096 characters.
+                  title: Text
+                  type: string
+                request_id:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+                  description: Your own id for this message. For 30 days a used id
+                    is not sent again, not even with another text.
+                  title: Request Id
+              required:
+              - text
+              title: NewMessage
+              type: object
+  /api/{platform}/chats/{alias}/files:
+    post:
+      tags:
+      - agents
+      summary: Send File
+      description: Send one file to one chat from the owner's number. The same permissions
+        and limits as a text.
+      operationId: send_file_api__platform__chats__alias__files_post
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: platform
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Platform
+      - name: alias
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Alias
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Send File Api  Platform  Chats  Alias  Files Post
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '429':
+          description: Too Many Requests
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '413':
+          description: Content Too Large
+        '422':
+          description: Unprocessable Content
+        '502':
+          description: Bad Gateway
+        '503':
+          description: Service Unavailable
+        '504':
+          description: Gateway Timeout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              description: A file an agent wants to send.
+              properties:
+                file_name:
+                  description: 'A plain name that ends in one of: jpg, jpeg, png,
+                    mp4, mp3, ogg, m4a, pdf, docx, xlsx, pptx, txt, csv.'
+                  title: File Name
+                  type: string
+                data:
+                  description: The file in base64, up to 4 MB before the encoding.
+                  title: Data
+                  type: string
+                caption:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+                  description: Up to 1024 characters. Not for audio.
+                  title: Caption
+                request_id:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+                  description: Your own id for this message, shared with text messages.
+                  title: Request Id
+              required:
+              - file_name
+              - data
+              title: NewFile
+              type: object
+  /api/messages/{message_id}/media:
+    get:
+      tags:
+      - agents
+      summary: Get Media
+      description: 'Return a file. WhatsApp: what is needed to download and decrypt
+        it. Telegram: the file itself.'
+      operationId: get_media_api_messages__message_id__media_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Message Id
+      - name: format
+        in: query
+        required: false
+        schema:
+          enum:
+          - binary
+          - base64
+          type: string
+          default: binary
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+            application/octet-stream: {}
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '429':
+          description: Too Many Requests
+        '404':
+          description: Not Found
+        '413':
+          description: Content Too Large
+        '503':
+          description: Service Unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/context:
+    get:
+      tags:
+      - agents
+      summary: Get Context
+      description: Return how to read the messages, and the owner's rules.
+      operationId: get_context_api_context_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Get Context Api Context Get
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '429':
+          description: Too Many Requests
+      security:
+      - APIKeyHeader: []
+components:
+  schemas:
+    Alive:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+          default: ok
+      type: object
+      title: Alive
+    ConnectorHealth:
+      properties:
+        name:
+          type: string
+          title: Name
+        status:
+          $ref: '#/components/schemas/ConnectorState'
+        is_connected:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Connected
+        last_event_at_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Last Event At Ms
+        hours_since_last:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Hours Since Last
+      type: object
+      required:
+      - name
+      - status
+      - last_event_at_ms
+      - hours_since_last
+      title: ConnectorHealth
+    ConnectorState:
+      type: string
+      enum:
+      - ok
+      - stale
+      - disconnected
+      - not_set_up
+      title: ConnectorState
+      description: How a message source is doing. Agents and the pages see these words.
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Health:
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+          title: Status
+        queue_size:
+          type: integer
+          title: Queue Size
+        connectors:
+          items:
+            $ref: '#/components/schemas/ConnectorHealth'
+          type: array
+          title: Connectors
+        last_backup_at:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Last Backup At
+        certificate_days_left:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Certificate Days Left
+      type: object
+      required:
+      - status
+      - queue_size
+      - connectors
+      - last_backup_at
+      - certificate_days_left
+      title: Health
+    Platform:
+      type: string
+      enum:
+      - whatsapp
+      - telegram
+      title: Platform
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key

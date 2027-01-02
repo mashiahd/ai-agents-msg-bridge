@@ -1,0 +1,74 @@
+{# The setup of WasenderAPI. #}
+{% from "partials/confirm.html" import confirm %}
+{% from "partials/copy.html" import copy_button %}
+<section class="card" aria-labelledby="receiving-title" data-testid="receiving-card">
+  <h2 id="receiving-title">{{ t("provider.receiving.title") }}</h2>
+  <p class="status">
+    {% with name = "ready" if receiving else "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("provider.receiving.set" if receiving else "provider.receiving.unset") }}</span>
+  </p>
+  {% with tested = news.tested_at, refused = news.is_refused_last %}{% include "partials/webhook_news.html" %}{% endwith %}
+  {% if receiving and news.is_silent %}
+  <p data-testid="webhook-waiting">{{ t("webhook.waiting") }}</p>
+  {% endif %}
+</section>
+<details class="card fold" aria-labelledby="steps-title"{% if not receiving %} open{% endif %}>
+  <summary><h2 id="steps-title">{{ t("provider.steps.title") }}</h2></summary>
+  <div class="fold-body">
+  <ol class="steps">
+    <li>
+      <p>{{ t("provider.steps.url") }}</p>
+      <pre class="code-block" id="webhook-address" dir="ltr">{{ webhook }}</pre>
+      {% if is_public %}
+      {{ copy_button("webhook-address", t("copy.button"), t("copy.done")) }}
+      {% else %}
+      <p class="muted">{{ t("webhook.no_host") }} <a href="/admin/address">{{ t("pages.address.title") }}</a></p>
+      {% endif %}
+    </li>
+    <li>
+      <p>{{ t("provider.steps.events") }}</p>
+      <ul>
+        {% for event in ["messages.upsert", "messages.delete", "messages.update", "groups.upsert", "groups.update"] %}
+        <li><code dir="ltr">{{ event }}</code></li>
+        {% endfor %}
+      </ul>
+    </li>
+    <li><p>{{ t("provider.steps.secret") }}</p></li>
+    <li><p>{{ t("provider.steps.test") }}</p></li>
+  </ol>
+  </div>
+</details>
+{% for name, status in secrets.items() %}
+<section class="card" aria-labelledby="{{ name }}-title">
+  <h2 id="{{ name }}-title">{{ t("provider.secret." ~ name ~ ".title") }}</h2>
+  {% if not status.is_set %}
+  {% set state = t("provider.secret.unset") %}
+  {% else %}
+  {% set changed = (status.updated_at | local_time).strftime("%d/%m/%Y") %}
+  {% set state = t("provider.secret.set").format(last4=status.last4, date=changed) if status.last4 else t("provider.secret.set_no_hint").format(date=changed) %}
+  {% endif %}
+  <p class="muted">{{ t("provider.secret." ~ name ~ ".about") }}</p>
+  <p class="status" id="{{ name }}-status">{% with name = "ready" if status.is_set else "missing" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ state }}</span></p>
+  {% if status.is_set %}
+  <details class="more"{% if name == invalid %} open{% endif %}>
+  <summary>{{ t("provider.secret." ~ name ~ ".replace") }}</summary>
+  {% endif %}
+  <form class="field" method="post" action="{{ page.path }}/secret">
+    <input type="hidden" name="name" value="{{ name }}">
+    <label for="{{ name }}">{{ t("provider.secret." ~ name ~ ".label") }}</label>
+    <input class="input" type="password" id="{{ name }}" name="value" autocomplete="off" dir="ltr" aria-describedby="{{ name }}-hint {{ name }}-status{% if name == invalid %} {{ name }}-error{% endif %}"{% if name == invalid %} aria-invalid="true"{% endif %}>
+    <p class="muted" id="{{ name }}-hint">{{ t("provider.secret." ~ name ~ ".hint") }}</p>
+    {% if name == invalid %}
+    <p class="field-error" id="{{ name }}-error" role="alert">{{ t("provider.secret.invalid").format(min=shortest, max=longest) }}</p>
+    {% endif %}
+    <div class="actions">
+      <button type="submit" class="button{% if name == "wasender_webhook_secret" %} button-primary{% endif %}">{{ t("provider.secret." ~ name ~ ".save") }}</button>
+    </div>
+  </form>
+  {% if status.is_set %}
+  </details>
+  <p>{{ t("provider.secret." ~ name ~ ".remove_note") }}</p>
+  {{ confirm("remove-" ~ name, t("provider.secret." ~ name ~ ".confirm"), t("provider.secret." ~ name ~ ".remove_note"), page.path ~ "/secret/remove", t("provider.secret." ~ name ~ ".remove"), t("common.cancel"), {"name": name}) }}
+  {% endif %}
+</section>
+{% endfor %}

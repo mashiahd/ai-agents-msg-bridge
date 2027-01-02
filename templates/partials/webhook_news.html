@@ -1,0 +1,13 @@
+{# tested, refused: which of the two to show #}
+{% if tested %}
+<p class="status news-good" data-testid="webhook-tested">
+  {% with name = "ready" %}{% include "partials/icon.html" %}{% endwith %}
+  <span>{{ t("webhook.tested") }} {% with seconds = news.tested_at %}{% include "partials/time.html" %}{% endwith %}</span>
+</p>
+{% endif %}
+{% if refused %}
+<p class="status news-bad" data-testid="webhook-refused">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <span>{{ t("webhook.refused") }} {% with seconds = news.refused_at %}{% include "partials/time.html" %}{% endwith %}</span>
+</p>
+{% endif %}

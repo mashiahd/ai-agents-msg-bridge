@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+{% from "partials/confirm.html" import confirm %}
+{% macro readable(unit, size) %}<bdi dir="ltr">{{ t("backups.size." ~ unit).format(size=size) }}</bdi>{% endmacro %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+{% if error %}
+<p class="message message-error" role="alert">{{ t(error) }}</p>
+{% endif %}
+<section class="card" aria-labelledby="name-title">
+  <h2 id="name-title">{{ t("system.name.title") }}</h2>
+  <form class="stack" method="post" action="{{ page.path }}/name">
+    <div class="field">
+      <label for="my_display_name">{{ t("system.name.label") }}</label>
+      <input class="input" type="text" id="my_display_name" name="my_display_name" value="{{ name }}" maxlength="{{ longest }}" required autocomplete="off" dir="auto" aria-describedby="name-hint{% if invalid_name %} name-error{% endif %}"{% if invalid_name %} aria-invalid="true"{% endif %}>
+      <p class="muted" id="name-hint">{{ t("system.name.hint") }}</p>
+      {% if invalid_name %}
+      <p class="field-error" id="name-error" role="alert">{{ t("system.name.invalid") }}</p>
+      {% endif %}
+    </div>
+    <button type="submit" class="button button-primary">{{ t("chat.save") }}</button>
+  </form>
+</section>
+<section class="card" aria-labelledby="speed-title">
+  <h2 id="speed-title">{{ t("system.speed.title") }}</h2>
+  <p class="muted">{{ t("system.speed.hint") }}</p>
+  <dl class="facts">
+    {% for step, ms in speeds %}
+    <dt>{{ t("system.speed." ~ step) }}</dt>
+    <dd>{% if ms is none %}{{ t("system.speed.none") }}{% else %}<bdi dir="ltr">{{ t("agents.usage.ms").format(ms=ms) }}</bdi>{% endif %}</dd>
+    {% endfor %}
+  </dl>
+</section>
+<details class="card fold" aria-labelledby="size-title">
+  <summary><h2 id="size-title">{{ t("system.size.title") }}</h2></summary>
+  <div class="fold-body">
+  <dl class="facts">
+    {% for part, unit, size in sizes %}
+    <dt>{{ t("system.size." ~ part) }}</dt>
+    <dd>{{ readable(unit, size) }}</dd>
+    {% endfor %}
+  </dl>
+  <h3>{{ t("system.size.tables") }}</h3>
+  {% if tables %}
+  <dl class="facts">
+    {% for name, unit, size in tables %}
+    <dt><bdi class="code" dir="ltr">{{ name }}</bdi></dt>
+    <dd>{{ readable(unit, size) }}</dd>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <p class="muted">{{ t("system.size.no_tables") }}</p>
+  {% endif %}
+  {{ confirm("system-compact", t("system.size.compact.confirm"), t("system.size.compact.explain"), page.path ~ "/compact", t("system.size.compact.submit"), t("common.cancel"), {}) }}
+  </div>
+</details>
+<section class="card" aria-labelledby="purge-title">
+  <h2 id="purge-title">{{ t("system.purge.title") }}</h2>
+  <p>{{ t("system.purge.explain") }}</p>
+  {% if last_purge %}
+  <p class="muted">{{ t("system.purge.last") }} {% with seconds = last_purge.at %}{% include "partials/time.html" %}{% endwith %}</p>
+  <p class="muted">{{ t("system.purge.deleted").format(count=last_purge.deleted) }}</p>
+  {% else %}
+  <p class="muted">{{ t("system.purge.never") }}</p>
+  {% endif %}
+  <form method="post" action="{{ page.path }}/purge">
+    <button type="submit" class="button">{{ t("system.purge.submit") }}</button>
+  </form>
+</section>
+{% include "partials/library.html" %}
+<details class="card fold" aria-labelledby="path-title">
+  <summary><h2 id="path-title">{{ t("system.path.title") }}</h2></summary>
+  <div class="fold-body">
+  <ol class="steps">
+    {% for step in steps %}
+    <li>
+      <details>
+        <summary>{{ t("system.path." ~ step ~ ".title") }}</summary>
+        <p>{{ t("system.path." ~ step ~ ".detail") }}</p>
+        {% if step == "queue" %}
+        <p class="muted">{{ t("system.path.queue.waiting").format(count=waiting) }}</p>
+        {% endif %}
+      </details>
+    </li>
+    {% endfor %}
+  </ol>
+  </div>
+</details>
+{% endblock %}

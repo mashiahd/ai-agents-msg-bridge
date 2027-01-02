@@ -1,0 +1,122 @@
+@font-face {
+  font-family: "Assistant";
+  src: url("fonts/assistant.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Karantina";
+  src: url("fonts/karantina-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* dusk over a bridge: night blue and lamp light, by day warm paper and rust */
+  --color-bg: light-dark(#f6efe6, #0a1420);
+  --color-surface: light-dark(#fffaf3, #101e2d);
+  --color-surface-raised: light-dark(#fffdf9, #172839);
+  --color-border: light-dark(#dccfbd, #26405a);
+  --color-border-control: light-dark(#857661, #6d8aa3);
+  --color-text: light-dark(#1b2a38, #eaf1f6);
+  --color-text-muted: light-dark(#53606d, #9db2c2);
+  --color-primary: light-dark(#a3450a, #ffbf5e);
+  --color-on-primary: light-dark(#ffffff, #1b1204);
+  --color-primary-soft: light-dark(#fbe6d0, #2b2a26);
+  --color-focus: light-dark(#a3450a, #ffd391);
+  --color-whatsapp: light-dark(#117a45, #4cd08a);
+  --color-telegram: light-dark(#1268a8, #5bb8f0);
+  --color-steel: light-dark(#7b8a98, #5f7f99);
+  --color-success: light-dark(#1c6b3c, #7fd09c);
+  --color-warning: light-dark(#855000, #efb968);
+  --color-danger: light-dark(#ab2b2b, #f29a96);
+  --color-on-danger: light-dark(#ffffff, #3a0d0c);
+  --color-info: light-dark(#255ea6, #93bdf2);
+  /* a QR code is dark on light in both themes, or scanners cannot read it */
+  --color-qr-ink: #000000;
+  --color-qr-paper: #ffffff;
+  --color-scrim: light-dark(rgb(16 23 26 / 50%), rgb(0 0 0 / 65%));
+
+  --font-display: "Karantina", "Assistant", system-ui, sans-serif;
+  --font-sans: "Assistant", system-ui, "Segoe UI", Roboto, "Noto Sans Hebrew", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-input: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-display: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+  --leading-display: 1;
+  --leading-body: 1.5;
+  --leading-heading: 1.25;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 1rem;
+  --radius-pill: 99rem;
+
+  --size-target: 2.75rem;
+  --size-icon: 1.25rem;
+  --size-icon-lg: 2rem;
+  --size-bridge: 12.5rem;
+  --size-sidebar: 16rem;
+  --size-drawer: 18rem;
+  --size-content: 72rem;
+  --size-reading: 40rem;
+  --size-cell: 4.5rem;
+  --size-label: 7.5rem;
+  --size-code: 28rem;
+  --size-qr: 20rem;
+
+  --motion: 150ms;
+  --motion-cross: 1800ms;
+  --bridge-direction: 1;
+  --fold-closed: -45deg;
+  --fold-open: 45deg;
+  --drawer-shift: -1.5rem;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[dir="rtl"] {
+  --bridge-direction: -1;
+  --fold-closed: 45deg;
+  --fold-open: -45deg;
+  --drawer-shift: 1.5rem;
+}
+
+@media (width >= 64rem) and (pointer: fine) {
+  :root {
+    --size-target: 2.25rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: var(--color-border-control);
+    --color-border-control: var(--color-text);
+    --color-text-muted: var(--color-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [dir="rtl"] {
+    --drawer-shift: 0rem;
+  }
+}

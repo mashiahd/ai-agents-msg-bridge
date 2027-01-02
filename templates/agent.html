@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% block title %}{{ agent.name }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ page.path }}">{{ t("agents.back") }}</a>
+<div class="page-title">
+  {% for platform in agent.platforms %}
+  {% with brand = platform %}{% include "partials/brand.html" %}{% endwith %}
+  {% endfor %}
+  <h1><bdi dir="auto">{{ agent.name }}</bdi></h1>
+</div>
+{% include "partials/messages.html" %}
+<p class="facts-line">{% include "partials/agent_state.html" %}</p>
+<section class="card" aria-labelledby="connect-title">
+  <h2 id="connect-title">{{ t("agents.message.title") }}</h2>
+  <p>{{ t("agents.message.about") }}</p>
+  <a class="button button-primary" href="{{ url }}/message">{{ t("agents.message.open") }}</a>
+</section>
+<section class="card" aria-labelledby="key-title">
+  <h2 id="key-title">{{ t("agents.key.title") }}</h2>
+  <p>{% include "partials/agent_name.html" %}</p>
+  {% if agent.key_last4 %}
+  <p><bdi dir="ltr">{{ prefix }}…{{ agent.key_last4 }}</bdi></p>
+  {% else %}
+  <p>{{ t("agents.key.none") }}</p>
+  {% endif %}
+  <p>
+    <span>{{ t("agents.key.changed") }}</span>
+    {% with seconds = agent.key_changed_at %}{% include "partials/time.html" %}{% endwith %}
+  </p>
+  <form method="post" action="{{ url }}/active">
+    <input type="hidden" name="active" value="{{ "off" if agent.is_active else "on" }}">
+    <button type="submit" class="button">{{ t("agents.switch_off" if agent.is_active else "agents.switch_on") }}</button>
+  </form>
+  <p class="muted">{{ t("agents.rotate.explain") }}</p>
+  {{ confirm("rotate-dialog", t("agents.rotate.confirm"), t("agents.rotate.explain"), url ~ "/rotate", t("agents.rotate.submit"), t("common.cancel"), {}, danger=false) }}
+  {% if agent.key_last4 %}
+  <p class="muted">{{ t("agents.revoke.explain") }}</p>
+  {{ confirm("revoke-dialog", t("agents.revoke.confirm"), t("agents.revoke.explain"), url ~ "/revoke", t("agents.revoke.submit"), t("common.cancel"), {}) }}
+  {% endif %}
+</section>
+<section class="panel reads" aria-labelledby="reads-title">
+  <h2 id="reads-title">{{ t("agents.chats.title") }}</h2>
+  {% if readable %}
+  {% if agent.is_active and agent.key_last4 %}
+  <p><a class="button" href="/admin/playground?agent={{ agent.id }}">{{ t("playground.try") }}</a></p>
+  {% endif %}
+  <div class="cables">
+    <ul>
+      {% for chat in readable %}
+      <li class="cable">
+        {% with brand = chat.platform %}{% include "partials/brand.html" %}{% endwith %}
+        <a href="/admin/{{ chat.platform }}/chats/{{ chat.id }}"><bdi dir="auto">{{ chat.title or chat.alias }}</bdi></a>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="cables-end">{% with name = "agents" %}{% include "partials/icon.html" %}{% endwith %}</div>
+  </div>
+  {% if readable_total > readable | length %}
+  <p class="muted">{{ t("agents.chats.more").format(count=readable_total - readable | length) }}</p>
+  {% endif %}
+  {% else %}
+  <p class="muted">{{ t("agents.chats.none") }}</p>
+  {% endif %}
+</section>
+{% with action = url, submit = t("chat.save") %}{% include "partials/agent_form.html" %}{% endwith %}
+<section class="card" aria-labelledby="sent-title">
+  <h2 id="sent-title">{{ t("agents.sent.title") }}</h2>
+  {% if agent.max_sends_per_day %}
+  <p>{{ t("agents.sent.used").format(used=sent_today, max=agent.max_sends_per_day) }}</p>
+  {% else %}
+  <p>{{ t("agents.sent.off") }}</p>
+  {% endif %}
+  {% if sent %}
+  <table class="chats">
+    <caption class="visually-hidden">{{ t("agents.sent.title") }}</caption>
+    <thead>
+      <tr>
+        {% for column in ["chat", "at", "status"] %}
+        <th scope="col">{{ t("agents.sent." ~ column) }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in sent %}
+      <tr>
+        <th scope="row">
+          <span class="cell-label">{{ t("agents.sent.chat") }}</span>
+          <bdi class="cell-value" dir="ltr">{{ row.alias or "#" ~ row.chat_id }}</bdi>
+        </th>
+        <td>
+          <span class="cell-label">{{ t("agents.sent.at") }}</span>
+          {% with seconds = row.sent_at / 1000 %}{% include "partials/time.html" %}{% endwith %}
+        </td>
+        <td>
+          <span class="cell-label">{{ t("agents.sent.status") }}</span>
+          <span class="cell-value">{{ t("agents.sent.status." ~ row.status) }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">{{ t("agents.sent.no_text") }}</p>
+  {% endif %}
+</section>
+<section class="card" aria-labelledby="usage-title">
+  <h2 id="usage-title">{{ t("agents.usage.title") }}</h2>
+  <h3>{{ t("agents.usage.addresses") }}</h3>
+  {% if addresses %}
+  <table class="chats">
+    <caption class="visually-hidden">{{ t("agents.usage.addresses") }}</caption>
+    <thead>
+      <tr>
+        {% for column in ["ip", "first", "last"] %}
+        <th scope="col">{{ t("agents.usage." ~ column) }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for address in addresses %}
+      <tr>
+        <th scope="row">
+          <span class="cell-label">{{ t("agents.usage.ip") }}</span>
+          <bdi class="cell-value" dir="ltr">{{ address.ip }}</bdi>
+        </th>
+        <td>
+          <span class="cell-label">{{ t("agents.usage.first") }}</span>
+          {% with seconds = address.first_seen_at %}{% include "partials/time.html" %}{% endwith %}
+        </td>
+        <td>
+          <span class="cell-label">{{ t("agents.usage.last") }}</span>
+          {% with seconds = address.last_seen_at %}{% include "partials/time.html" %}{% endwith %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ t("agents.usage.no_addresses") }}</p>
+  {% endif %}
+  <p class="muted">{{ t("agents.usage.proxy") }}</p>
+  <h3>{{ t("agents.usage.timing") }}</h3>
+  {% if timing %}
+  <dl class="facts">
+    <dt>{{ t("agents.usage.average") }}</dt>
+    <dd>{{ t("agents.usage.ms").format(ms=timing[0] | round | int) }}</dd>
+    <dt>{{ t("agents.usage.slowest") }}</dt>
+    <dd>{{ t("agents.usage.ms").format(ms=timing[1] | round | int) }}</dd>
+  </dl>
+  <p class="muted">{{ t("agents.usage.since") }}</p>
+  {% else %}
+  <p>{{ t("agents.usage.no_timing") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

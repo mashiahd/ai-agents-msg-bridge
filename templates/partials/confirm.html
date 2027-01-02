@@ -1,0 +1,20 @@
+{% macro confirm(id, title, text, action, submit, cancel, fields, danger=true) %}
+<button type="button" class="button{% if danger %} button-danger{% endif %} confirm-open" aria-haspopup="dialog" aria-controls="{{ id }}" data-dialog-open="{{ id }}">{{ submit }}</button>
+<dialog class="confirm" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <div class="confirm-panel">
+    <h2 id="{{ id }}-title">{{ title }}</h2>
+    <p>{{ text }}</p>
+    <div class="actions">
+      <form method="dialog" class="confirm-cancel">
+        <button type="submit" class="button">{{ cancel }}</button>
+      </form>
+      <form method="post" action="{{ action }}">
+        {% for name, value in fields.items() %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+        <button type="submit" class="button {{ "button-danger" if danger else "button-primary" }}">{{ submit }}</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+{% endmacro %}

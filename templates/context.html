@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+<form class="card" method="post" action="{{ page.path }}">
+  <div class="field">
+    <label for="rules">{{ t("context.label") }}</label>
+    {# The browser drops the first newline inside a textarea, so one is given to it. #}
+    <textarea class="input" id="rules" name="rules" rows="10" dir="auto" aria-describedby="rules-hint{% if too_long %} rules-error{% endif %}"{% if too_long %} aria-invalid="true"{% endif %}
+      hx-post="{{ page.path }}/preview" hx-trigger="input changed delay:400ms" hx-sync="this:replace" hx-target="#context-preview" hx-swap="outerHTML">{{ "\n" }}{{ rules }}</textarea>
+    <p class="muted" id="rules-hint">{{ t("context.examples") }} {{ t("context.hint").format(max=max) }}</p>
+    {% if too_long %}
+    <p class="field-error" id="rules-error" role="alert">{{ t("problem.too_long").format(max=max) }}</p>
+    {% endif %}
+  </div>
+  <button type="submit" class="button button-primary">{{ t("chat.save") }}</button>
+</form>
+<section class="card" aria-labelledby="reach-title">
+  <h2 id="reach-title">{{ t("context.reach.title") }}</h2>
+  <p>{{ t("context.reach.message") }}</p>
+  {% if agents %}
+  <ul class="rows link-people">
+    {% for agent in agents %}
+    <li class="row"><div class="row-text">{% include "partials/agent_name.html" %}</div><a class="button" href="/admin/agents/{{ agent.id }}/message" aria-label="{{ t("agents.message.open_named").format(name=agent.name) }}">{{ t("agents.message.open") }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <a class="button" href="/admin/agents/new">{{ t("agents.create") }}</a>
+  {% endif %}
+  <p class="muted">{{ t("context.reach.live") }}</p>
+</section>
+<details class="card fold" aria-labelledby="preview-title">
+  <summary><h2 id="preview-title">{{ t("context.preview.title") }}</h2></summary>
+  <div class="fold-body">
+    <p class="muted">{{ t("context.preview.detail") }}</p>
+    {% include "partials/context_preview.html" %}
+  </div>
+</details>
+{% endblock %}

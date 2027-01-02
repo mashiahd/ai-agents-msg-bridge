@@ -1,0 +1,23 @@
+{# The Telegram library. With `system_path` it links there, without it the check button is here. #}
+{% set badge = "unchecked" if library.latest is none else "outdated" if library.is_outdated else "current" %}
+<section class="card" aria-labelledby="library-title">
+  <h2 id="library-title">{{ t("system.library.title") }}</h2>
+  <p class="status">
+    {% with name = {"unchecked": "waiting", "outdated": "missing", "current": "ready"}[badge] %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("system.library." ~ badge) }}</span>
+  </p>
+  <p>{{ t("system.library.installed").format(name=library.package, version=library.installed) }}</p>
+  {% if library.latest is not none %}
+  <p>{{ t("system.library.latest").format(version=library.latest) }}</p>
+  {% endif %}
+  {% if library.checked_at is not none %}
+  <p class="muted">{{ t("system.library.checked") }} {% with seconds = library.checked_at %}{% include "partials/time.html" %}{% endwith %}</p>
+  {% endif %}
+  {% if system_path is defined %}
+  <p><a href="{{ system_path }}">{{ t("system.library.link") }}</a></p>
+  {% else %}
+  <form method="post" action="{{ page.path }}/library">
+    <button type="submit" class="button">{{ t("system.library.check") }}</button>
+  </form>
+  {% endif %}
+</section>

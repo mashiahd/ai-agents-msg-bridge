@@ -1,0 +1,22 @@
+<p class="app-name"><bdi>{{ t("app.name") }}</bdi></p>
+<nav class="nav" aria-label="{{ t("nav.label") }}">
+  {% for group, items in groups %}
+  <div class="nav-group">
+    <h2 class="group-title{% if group == "home" %} visually-hidden{% endif %}" id="{{ prefix }}-group-{{ group }}">{% if group in ("whatsapp", "telegram") %}{% with brand = group %}{% include "partials/brand.html" %}{% endwith %}{% endif %}<span>{{ t("nav.group." ~ group) }}</span></h2>
+    <ul aria-labelledby="{{ prefix }}-group-{{ group }}">
+      {% for item in items %}
+      <li>
+        <a class="nav-link" href="{{ item.path }}"{% if item.key == page.key %} aria-current="page"{% endif %}>
+          {% with name = item.icon %}{% include "partials/icon.html" %}{% endwith %}
+          <span>{{ t("pages." ~ item.key ~ ".label") }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</nav>
+<form class="preferences" method="post" action="/admin/logout">
+  <button type="submit" class="button" data-testid="logout">{{ t("shell.logout") }}</button>
+</form>
+{% include "partials/preferences.html" %}

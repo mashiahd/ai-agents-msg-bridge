@@ -1,0 +1,6 @@
+<span class="chat-type">
+  {% with name = "group" if chat.chat_type == "group" else "person" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("chat.type." ~ chat.chat_type) }}</span>
+</span>
+{% if chat.is_unnamed_group %}
+<span class="chat-type">{{ t("chats.unnamed") }}{% if chat.last_sender_name %} {{ t("chats.unnamed_last").format(name="\u2068" ~ chat.last_sender_name ~ "\u2069") }}{% endif %}</span>
+{% endif %}

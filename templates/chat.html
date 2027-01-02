@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ page.path }}">{{ t("chat.back") }}</a>
+<div class="page-title">
+  {% with brand = page.group %}{% include "partials/brand.html" %}{% endwith %}
+  <h1><bdi dir="auto">{{ name }}</bdi></h1>
+</div>
+{% include "partials/chat_kind.html" %}
+{% include "partials/messages.html" %}
+{% if problems %}
+<div class="message message-error" role="alert">
+  <p>{{ t("chat.summary") }}</p>
+  <ul>
+    {% for field, problem in problems.items() %}
+    <li>
+      <a href="#{{ field }}">{{ t("chat.field." ~ field) }}</a>
+      <span>{{ t("problem." ~ problem).format(**limits[field]) }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<dl class="facts">
+  <dt>{{ t("chat.fact.state") }}</dt>
+  <dd>{{ t("chat.state." ~ chat.state) }}</dd>
+  <dt>{{ t("chats.column.last_seen") }}</dt>
+  <dd>{% with seconds = chat.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}</dd>
+  <dt>{{ t("chats.column.seen") }}</dt>
+  <dd>{{ t("chats.time") if chat.seen_count == 1 else t("chats.times").format(count=chat.seen_count) }}</dd>
+  <dt>{{ t("chat.fact.id") }}</dt>
+  <dd><bdi dir="ltr">{{ chat.external_id }}</bdi></dd>
+</dl>
+{% if chat.state == "approved" %}
+<p class="toolbar"><a class="button" href="{{ url }}/preview">{{ t("preview.open") }}</a></p>
+{% endif %}
+{% if chat.chat_type == "group" and chat.state == "approved" %}
+<section class="panel people" id="people" aria-labelledby="people-title">
+  <h2 id="people-title">{{ t("people.title").format(count=member_count) }}</h2>
+  <p class="muted">{{ t("people.about") }}</p>
+  {% if members %}
+  <ul class="rows">
+    {% for member in members %}
+    {% set shown = person_name(member.contact) or t("contacts.unknown").format(id=member.contact.id) %}
+    {% set identity = identity_of(member.contact) %}
+    <li class="row">
+      {% with name = "person" %}{% include "partials/icon.html" %}{% endwith %}
+      <div class="row-text">
+        <a class="chat-name" href="{{ url }}/people/{{ member.contact.id }}"><bdi dir="auto">{{ shown }}</bdi></a>
+        <span class="chat-type">{% if identity %}<bdi dir="ltr">{{ identity.value.partition("@")[0] }}</bdi>{% endif %} <span>{{ t("people.messages.one" if member.message_count == 1 else "people.messages.many").format(count=member.message_count) }}</span> {% with seconds = member.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}</span>
+      </div>
+      <a class="button" href="{{ url }}/people/{{ member.contact.id }}" aria-label="{{ t("people.edit_named" if member.contact.custom_name else "people.who_named").format(name=shown) }}">{{ t("chats.edit" if member.contact.custom_name else "people.who") }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if member_count > members | length %}
+  <p class="muted">{{ t("agents.chats.more").format(count=member_count - members | length) }}</p>
+  {% endif %}
+  {% else %}
+  <p>{{ t("people.none") }}</p>
+  {% endif %}
+</section>
+{% elif chat.chat_type == "private" and chat.state == "approved" %}
+<section class="panel people" id="people" aria-labelledby="people-title" data-testid="who">
+  <h2 id="people-title">{{ t("people.who") }}</h2>
+  <p>{% if chat.person_name %}<bdi dir="auto">{{ chat.person_name }}</bdi>{% else %}{{ t("people.not_named") }}{% endif %}</p>
+  <form method="post" action="{{ url }}/people">
+    <button type="submit" class="button">{{ t("people.change" if chat.person_name else "people.set") }}</button>
+  </form>
+</section>
+{% endif %}
+{% macro state_of(field, hint) -%}
+{%- set ids = ([field ~ "-hint"] if hint else []) + ([field ~ "-error"] if field in problems else []) -%}
+{%- if ids %} aria-describedby="{{ ids | join(" ") }}"{% endif %}
+{%- if field in problems %} aria-invalid="true"{% endif %}
+{%- endmacro %}
+{% macro error_of(field) %}
+{% if field in problems %}
+<p class="field-error" id="{{ field }}-error">{{ t("problem." ~ problems[field]).format(**limits[field]) }}</p>
+{% endif %}
+{% endmacro %}
+<form class="card" method="post" action="{{ url }}/approve">
+  <div class="field">
+    <label for="alias">{{ t("chat.field.alias") }}</label>
+    <input class="input" type="text" id="alias" name="alias" value="{{ form.alias }}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"{{ state_of("alias", true) }}
+      hx-get="{{ url }}/alias-check" hx-trigger="input changed delay:400ms" hx-sync="this:replace" hx-target="#alias-status">
+    <p class="muted" id="alias-hint">{{ t("chat.hint.alias") }}</p>
+    {{ error_of("alias") }}
+    <p id="alias-status" aria-live="polite"></p>
+  </div>
+  <div class="field">
+    <label for="category">{{ t("chat.field.category") }}</label>
+    <input class="input" type="text" id="category" name="category" value="{{ form.category }}" list="categories" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"{{ state_of("category", true) }}>
+    <datalist id="categories">
+      {% for category in categories %}
+      <option value="{{ category }}"></option>
+      {% endfor %}
+    </datalist>
+    <p class="muted" id="category-hint">{{ t("chat.hint.category") }}</p>
+    {{ error_of("category") }}
+  </div>
+  <div class="field">
+    <label for="description">{{ t("chat.field.description") }}</label>
+    {# The browser drops the first newline inside a textarea, so one is given to it. #}
+    <textarea class="input" id="description" name="description" rows="3" dir="auto"{{ state_of("description", false) }}>{{ "\n" }}{{ form.description }}</textarea>
+    {{ error_of("description") }}
+  </div>
+  <div class="field">
+    <label for="retention_days">{{ t("chat.field.retention_days") }}</label>
+    <input class="input" type="text" id="retention_days" name="retention_days" value="{{ form.retention_days }}" inputmode="numeric" dir="ltr"{{ state_of("retention_days", true) }}>
+    <p class="muted" id="retention_days-hint">{{ t("chat.hint.retention_days").format(**limits.retention_days) }}</p>
+    {{ error_of("retention_days") }}
+  </div>
+  {% if chat.platform == "whatsapp" %}
+  <div class="field">
+    <label class="check" for="allow_sending">
+      <input type="checkbox" id="allow_sending" name="allow_sending" value="on"{% if form.allow_sending %} checked{% endif %} aria-describedby="allow_sending-hint">
+      <span>{{ t("chat.field.allow_sending") }}</span>
+    </label>
+    <p class="muted" id="allow_sending-hint">{{ t("chat.hint.allow_sending") }}</p>
+  </div>
+  {% endif %}
+  <button type="submit" class="button button-primary">{{ t("chat.save" if chat.state == "approved" else "chat.approve") }}</button>
+</form>
+{% if chat.state != "excluded" %}
+<section class="card" aria-labelledby="exclude-title">
+  <h2 id="exclude-title">{{ t("chat.exclude.title") }}</h2>
+  <p>{{ t("chat.exclude.explain") }}</p>
+  {% if chat.state == "approved" %}
+  {{ confirm("exclude-dialog", t("chat.exclude.confirm"), t("chat.exclude.explain"), url ~ "/exclude", t("chat.exclude.submit"), t("common.cancel"), {}) }}
+  {% else %}
+  <form method="post" action="{{ url }}/exclude">
+    <button type="submit" class="button button-danger">{{ t("chat.exclude.submit") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

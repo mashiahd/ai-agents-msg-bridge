@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ t("agents.new.title") }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ page.path }}">{{ t("agents.back") }}</a>
+<h1>{{ t("agents.new.title") }}</h1>
+{% include "partials/messages.html" %}
+{% with action = page.path, submit = t("agents.create") %}{% include "partials/agent_form.html" %}{% endwith %}
+{% endblock %}

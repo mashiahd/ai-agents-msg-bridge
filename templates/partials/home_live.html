@@ -1,0 +1,82 @@
+{% macro counted(key, count) %}{{ t(key ~ (".one" if count == 1 else ".many")).format(count=count) }}{% endmacro %}
+<div id="live" hx-get="/admin/home/live?seen={{ home.total }}" hx-trigger="every 20s" hx-target="this" hx-swap="outerHTML">
+<h1>{% if home.total %}{{ counted("home.today", home.total) }}{% else %}{{ t("home.today.none") }}{% endif %}</h1>
+<section class="flow" aria-label="{{ t("home.flow") }}">
+  <ul class="flow-sources">
+    {% for platform, view in sources.items() %}
+    <li>
+      <a class="flow-source" href="{{ source_pages[platform] }}">
+        {% with brand = platform %}{% include "partials/brand.html" %}{% endwith %}
+        <span>
+          <span class="visually-hidden">{{ t("nav.group." ~ platform) }}</span>
+          <span class="flow-count">{{ counted("home.messages", home.messages[platform]) }}</span>
+          <span class="flow-state flow-{{ view.state }}">{% with name = icons[view.state] %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("notify.state." ~ view.state) }}</span></span>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% with still = not moving %}{% include "partials/bridge.html" %}{% endwith %}
+  <a class="flow-source" href="/admin/agents">
+    {% with name = "agents" %}{% include "partials/icon.html" %}{% endwith %}
+    <span class="flow-count">{{ counted("home.agents", home.agents | length) }}</span>
+  </a>
+</section>
+{% with tested = news.shows_test, refused = news.shows_refused %}{% include "partials/webhook_news.html" %}{% endwith %}
+<div class="columns">
+  <section class="panel" aria-labelledby="waiting-title">
+    <h2 id="waiting-title">{% if home.waiting %}{{ counted("home.waiting", home.waiting_total) }}{% else %}{{ t("home.waiting.none") }}{% endif %}</h2>
+    {% if home.waiting %}
+    <p class="muted">{{ t("home.waiting.explain") }}</p>
+    <ul class="rows">
+      {% for chat in home.waiting %}
+      <li class="row">
+        {% with brand = chat.platform %}{% include "partials/brand.html" %}{% endwith %}
+        <div class="row-text">
+          <a class="chat-name" href="/admin/{{ chat.platform }}/chats/{{ chat.id }}"><bdi dir="auto">{{ name_of(chat) }}</bdi></a>
+          {% include "partials/chat_kind.html" %}
+          <span class="chat-type">{% with seconds = chat.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}</span>
+        </div>
+        {% with back = "home" %}{% include "partials/decide.html" %}{% endwith %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="row-links">
+      {% for platform, count in home.waiting_counts.items() if count %}
+      <a href="/admin/{{ platform }}/chats?state=pending">{{ t("home.waiting.all." ~ platform).format(count=count) }}</a>
+      {% endfor %}
+    </p>
+    {% else %}
+    <p class="muted">{{ t("home.waiting.detail") }}</p>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="agents-title">
+    <h2 id="agents-title">{{ t("home.agents.title") }}</h2>
+    {% if home.agents %}
+    <ul class="rows">
+      {% for item in home.agents %}
+      <li class="row">
+        <div class="row-text">
+          <a class="chat-name" href="/admin/agents/{{ item.agent.id }}">{% with agent = item.agent %}{% include "partials/agent_name.html" %}{% endwith %}</a>
+          <span class="chat-type">
+            {% if item.last_seen_at %}
+            <span>{{ t("home.last_read") }}</span> {% with seconds = item.last_seen_at %}{% include "partials/time.html" %}{% endwith %}
+            {% else %}
+            <span>{{ t("home.never_read") }}</span>
+            {% endif %}
+          </span>
+          {% if item.sent %}
+          <span class="chat-type">{{ counted("home.sent", item.sent) }}</span>
+          {% endif %}
+        </div>
+        {% with agent = item.agent %}{% include "partials/agent_state.html" %}{% endwith %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">{{ t("home.agents.none") }}</p>
+    <a class="button button-primary" href="/admin/agents/new">{{ t("home.agents.add") }}</a>
+    {% endif %}
+  </section>
+</div>
+</div>

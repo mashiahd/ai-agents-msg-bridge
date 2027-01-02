@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+<form class="search" method="get" action="{{ page.path }}" role="search">
+  <div class="field">
+    <label for="q">{{ t("contacts.search.label") }}</label>
+    <input class="input" type="search" id="q" name="q" value="{{ q }}" maxlength="100" dir="auto">
+  </div>
+  <button type="submit" class="button">{{ t("chats.search.submit") }}</button>
+</form>
+{% if result.items %}
+<table class="chats">
+  <caption class="visually-hidden">{{ t("pages." ~ page.key ~ ".title") }}</caption>
+  <thead>
+    <tr>
+      {% for column in ["contact", "platforms", "messages", "action"] %}
+      <th scope="col">{{ t("contacts.column." ~ column) }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for contact in result.items %}
+    {% set name = name_of(contact) or t("contacts.unknown").format(id=contact.id) %}
+    <tr>
+      <th scope="row">
+        <span class="cell-label">{{ t("contacts.column.contact") }}</span>
+        <a class="chat-name" href="{{ page.path }}/{{ contact.id }}"><bdi class="cell-value" dir="auto">{{ name }}</bdi></a>
+      </th>
+      <td>
+        <span class="cell-label">{{ t("contacts.column.platforms") }}</span>
+        {% set names = [] %}
+        {% for platform in platforms_of(contact) %}
+        {% set _ = names.append(t("nav.group." ~ platform)) %}
+        {% endfor %}
+        <span class="cell-value">{{ names | join(", ") }}</span>
+      </td>
+      <td>
+        <span class="cell-label">{{ t("contacts.column.messages") }}</span>
+        <span class="cell-value">{{ contact.message_count }}</span>
+      </td>
+      <td>
+        <span class="cell-label">{{ t("contacts.column.action") }}</span>
+        <a class="button" href="{{ page.path }}/{{ contact.id }}" aria-label="{{ t("contacts.details_named").format(name=name) }}">{{ t("contacts.details") }}</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state" data-testid="contacts-empty">
+  {% with name = page.icon %}{% include "partials/icon.html" %}{% endwith %}
+  {% if q %}
+  <p class="empty-title">{{ t("contacts.empty.search") }}</p>
+  <a class="button" href="{{ page.path }}">{{ t("chats.search.clear") }}</a>
+  {% else %}
+  <p class="empty-title">{{ t("contacts.empty.title") }}</p>
+  <p class="muted">{{ t("contacts.empty.detail") }}</p>
+  {% endif %}
+</div>
+{% endif %}
+{% if result.pages > 1 %}
+<nav class="pagination" aria-label="{{ t("chats.pagination.label") }}">
+  {% if result.page > 1 %}
+  <a class="button" href="{{ page_url(result.page - 1) }}" rel="prev">{{ t("chats.pagination.previous") }}</a>
+  {% endif %}
+  <span>{{ t("chats.pagination.position").format(page=result.page, pages=result.pages) }}</span>
+  {% if result.page < result.pages %}
+  <a class="button" href="{{ page_url(result.page + 1) }}" rel="next">{{ t("chats.pagination.next") }}</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

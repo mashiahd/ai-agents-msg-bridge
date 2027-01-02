@@ -1,0 +1,17 @@
+{
+  "outlook.title": "Outlook",
+  "outlook.about": "Keep the details of your Microsoft app here for later. Sending with Outlook is not built yet.",
+  "outlook.field.client_id": "Application (client) ID",
+  "outlook.field.client_secret": "Client secret",
+  "outlook.hint.client_id": "36 characters, as Microsoft shows it: 00000000-0000-0000-0000-000000000000.",
+  "outlook.hint.client_secret": "8 to 200 characters without spaces. Leave empty to keep the stored one.",
+  "outlook.invalid.client_id": "Enter the ID as Microsoft shows it: lowercase letters a to f, digits and hyphens.",
+  "outlook.invalid.client_secret": "Use 8 to 200 English letters, digits and symbols, without spaces.",
+  "outlook.save": "Save Outlook details",
+  "outlook.remove": "Remove Outlook details",
+  "outlook.confirm": "Remove the Outlook details?",
+  "outlook.remove_note": "The stored ID and secret are deleted.",
+  "outlook.connect": "Connect Microsoft account",
+  "outlook.connect_reason": "Sending with Outlook is not available yet. Use Gmail.",
+  "done.outlook_removed": "The Outlook details were removed."
+}

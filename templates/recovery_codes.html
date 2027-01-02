@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("security.recovery.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("security.recovery.title") }}</h1>
+{% include "partials/messages.html" %}
+<section class="card" aria-labelledby="codes-title">
+  <h2 id="codes-title">{{ t("security.recovery.once") }}</h2>
+  <p>{{ t("security.recovery.about") }}</p>
+  <pre class="code-block" id="codes" dir="ltr" tabindex="0" role="group" aria-labelledby="codes-title">
+{% for code in codes %}
+{{ code }}
+{% endfor %}
+</pre>
+  {{ copy_button("codes", t("copy.button"), t("copy.done")) }}
+  <a class="button button-primary" href="{{ page.path }}">{{ t("security.recovery.saved") }}</a>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{
+  "outlook.title": "Outlook",
+  "outlook.about": "כאן אפשר לשמור את פרטי היישום שלך ב-Microsoft לשימוש בהמשך. שליחה דרך Outlook עדיין לא קיימת.",
+  "outlook.field.client_id": "מזהה היישום (client ID)",
+  "outlook.field.client_secret": "סוד היישום (client secret)",
+  "outlook.hint.client_id": "36 תווים, כפי ש-Microsoft מציגה: ⁦00000000-0000-0000-0000-000000000000⁩.",
+  "outlook.hint.client_secret": "בין 8 ל-200 תווים ללא רווחים. שדה ריק משאיר את הסוד השמור.",
+  "outlook.invalid.client_id": "הקלד את המזהה כפי ש-Microsoft מציגה: אותיות קטנות a עד f, ספרות ומקפים.",
+  "outlook.invalid.client_secret": "בין 8 ל-200 אותיות באנגלית, ספרות וסימנים, ללא רווחים.",
+  "outlook.save": "שמור פרטי Outlook",
+  "outlook.remove": "הסר פרטי Outlook",
+  "outlook.confirm": "להסיר את פרטי Outlook?",
+  "outlook.remove_note": "המזהה והסוד השמורים יימחקו.",
+  "outlook.connect": "חבר חשבון Microsoft",
+  "outlook.connect_reason": "שליחה דרך Outlook עדיין לא זמינה. השתמש ב-Gmail.",
+  "done.outlook_removed": "פרטי Outlook הוסרו."
+}

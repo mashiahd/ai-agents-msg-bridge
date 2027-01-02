@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+{% macro described(id, ids) -%}
+{%- set all = ids + ([id ~ "-error"] if id in invalid else []) -%}
+{%- if all %} aria-describedby="{{ all | join(" ") }}"{% endif %}
+{%- if id in invalid %} aria-invalid="true"{% endif %}
+{%- endmacro %}
+{% macro error_of(id) %}
+{% if id in invalid %}
+<p class="field-error" id="{{ id }}-error">{{ t(invalid[id][1]).format(min=fewest, max=most) }}</p>
+{% endif %}
+{% endmacro %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+<p class="lead">{{ t("notify.privacy") }}</p>
+{% include "partials/messages.html" %}
+{% if tested %}
+{% set channel, result = tested %}
+<p class="message{% if result != "sent" %} message-error{% endif %}" role="{{ "status" if result == "sent" else "alert" }}" data-testid="test-result">{{ t("notify.test." ~ result).format(channel=t("notify.channel." ~ channel)) }}</p>
+{% endif %}
+{% if invalid %}
+<div class="message message-error" role="alert">
+  <p>{{ t("notify.refused") }}</p>
+  <ul>
+    {% for id, problem in invalid.items() %}
+    <li><a href="#{{ id }}">{{ t(problem[0]) }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<section class="card" aria-labelledby="sources-title">
+  <h2 id="sources-title">{{ t("notify.sources.title") }}</h2>
+  <ul class="sources">
+    {% for platform, view in sources.items() %}
+    <li data-testid="source-{{ platform }}">
+      <h3>{{ t("nav.group." ~ platform) }}</h3>
+      <p class="status">
+        {% with name = icons[view.state] %}{% include "partials/icon.html" %}{% endwith %}
+        <span>{{ t("notify.state." ~ view.state) }}</span>
+      </p>
+      {% if view.last_event_at_ms %}
+      <p class="muted">{{ t("notify.sources.last") }} {% with seconds = view.last_event_at_ms // 1000 %}{% include "partials/time.html" %}{% endwith %}</p>
+      {% else %}
+      <p class="muted">{{ t("notify.sources.never") }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <form class="stack" method="post" action="{{ page.path }}/stale-hours">
+    <fieldset class="field" aria-describedby="stale-hint">
+      <legend>{{ t("notify.stale.title") }}</legend>
+      <p class="muted" id="stale-hint">{{ t("notify.stale.hint").format(min=fewest, max=most) }}</p>
+      {% for field in hours %}
+      <div class="field">
+        <label for="{{ field.id }}">{{ t("nav.group." ~ field.platform) }}</label>
+        <input class="input" type="number" id="{{ field.id }}" name="{{ field.id }}" min="{{ fewest }}" max="{{ most }}" step="1" required value="{{ field.value }}" dir="ltr"{{ described(field.id, []) }}>
+        {{ error_of(field.id) }}
+      </div>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="button">{{ t("chat.save") }}</button>
+  </form>
+</section>
+{% for card in cards %}
+{% set channel = card.channel %}
+{% set channel_name = t("notify.channel." ~ channel) %}
+<details class="card fold" aria-labelledby="{{ channel }}-title" data-testid="channel-{{ channel }}"{% if card.fields | map(attribute="id") | select("in", invalid) | list or (tested and tested[0] == channel) %} open{% endif %}>
+  <summary><h2 id="{{ channel }}-title">{{ channel_name }}</h2> <span class="fold-state">{% with name = "missing" if card.missing else "ready" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("notify.state.not_set_up" if card.missing else "notify.ready") }}</span></span></summary>
+  <div class="fold-body">
+  <p>{{ t("notify.about." ~ channel) }}</p>
+  <p class="status">
+    {% with name = "missing" if card.missing else "ready" %}{% include "partials/icon.html" %}{% endwith %}
+    {% if card.missing %}
+    {% set names = [] %}
+    {% for need in card.missing %}{% set _ = names.append(t("notify.field." ~ need)) %}{% endfor %}
+    <span>{{ t("notify.missing").format(what=names | join(", ")) }}</span>
+    {% else %}
+    <span>{{ t("notify.ready") }}</span>
+    {% endif %}
+  </p>
+  {% if "wasender_api_key" in card.missing or "greenapi_token" in card.missing %}
+  <p><a href="{{ provider.path }}">{{ t("notify.provider_link") }}</a></p>
+  {% endif %}
+  {% if card.last %}
+  <p class="muted">{{ t("notify.last." ~ card.last.result) }} {% with seconds = card.last.at_ms // 1000 %}{% include "partials/time.html" %}{% endwith %}</p>
+  {% else %}
+  <p class="muted">{{ t("notify.last.none") }}</p>
+  {% endif %}
+  <form class="stack" method="post" action="{{ page.path }}/{{ channel }}" novalidate>
+    {% for field in card.fields %}
+    <div class="field">
+      {% if field.kind == "checkbox" %}
+      <label class="check" for="{{ field.id }}">
+        <input type="checkbox" id="{{ field.id }}" name="{{ field.name }}"{% if field.value == "on" %} checked{% endif %}{{ described(field.id, [field.id ~ "-hint"]) }}>
+        <span>{{ t("notify.field." ~ field.store) }}</span>
+      </label>
+      {% else %}
+      <label for="{{ field.id }}">{{ t("notify.field." ~ field.store) }}</label>
+      {% endif %}
+      {% if field.kind == "checkbox" %}
+      {% elif field.status is none %}
+      <input class="input" type="{{ field.kind }}" id="{{ field.id }}" name="{{ field.name }}" value="{{ field.value }}" autocomplete="off" dir="ltr"{% if not field.optional %} required{% endif %}{{ described(field.id, [field.id ~ "-hint"]) }}>
+      {% else %}
+      {% if field.status.is_set %}
+      <details class="more"{% if field.id in invalid %} open{% endif %}>
+      <summary>{{ t("notify.replace") }}</summary>
+      {% endif %}
+      <input class="input" type="password" id="{{ field.id }}" name="{{ field.name }}" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr"{{ described(field.id, [field.id ~ "-hint", field.id ~ "-status"]) }}>
+      {% if field.status.is_set %}
+      </details>
+      {% endif %}
+      {% if not field.status.is_set %}
+      {% set stored = t("notify.secret.unset") %}
+      {% else %}
+      {% set changed = (field.status.updated_at | local_time).strftime("%d/%m/%Y") %}
+      {% set stored = t("notify.secret.set").format(last4=field.status.last4, date=changed) if field.status.last4 else t("notify.secret.set_no_hint").format(date=changed) %}
+      {% endif %}
+      <p id="{{ field.id }}-status">{{ stored }}</p>
+      {% endif %}
+      <p class="muted" id="{{ field.id }}-hint">{{ t("notify.hint." ~ field.store) }}</p>
+      {{ error_of(field.id) }}
+      {% if field.optional and field.status is not none and field.status.is_set %}
+      <label class="check" for="{{ field.id }}-remove">
+        <input type="checkbox" id="{{ field.id }}-remove" name="remove_{{ field.name }}">
+        <span>{{ t("notify.remove_secret") }}</span>
+      </label>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <fieldset class="field" aria-describedby="{{ channel }}-severity-hint">
+      <legend>{{ t("notify.severity.title") }}</legend>
+      <div class="checks">
+        {% for severity in choices %}
+        <label class="check" for="{{ channel }}-severity-{{ severity }}">
+          <input type="checkbox" id="{{ channel }}-severity-{{ severity }}" name="severity" value="{{ severity }}"{% if severity in card.severities %} checked{% endif %}>
+          <span>{{ t("notify.severity." ~ severity) }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="muted" id="{{ channel }}-severity-hint">{{ t("notify.severity.hint") }}</p>
+    </fieldset>
+    <button type="submit" class="button button-primary">{{ t("notify.save").format(channel=channel_name) }}</button>
+  </form>
+  <form class="stack" method="post" action="{{ page.path }}/{{ channel }}/test">
+    <button type="submit" class="button"{% if card.missing %} disabled aria-describedby="{{ channel }}-test-reason"{% endif %}>{{ t("notify.send_test").format(channel=channel_name) }}</button>
+    {% if card.missing %}
+    <p class="muted" id="{{ channel }}-test-reason">{{ t("notify.test_needs_setup") }}</p>
+    {% endif %}
+  </form>
+  </div>
+</details>
+{% endfor %}
+<details class="card fold" aria-labelledby="quiet-title"{% if "quiet_from" in invalid or "quiet_to" in invalid %} open{% endif %}>
+  <summary><h2 id="quiet-title">{{ t("notify.quiet.title") }}</h2></summary>
+  <div class="fold-body">
+  <p id="quiet-hint">{{ t("notify.quiet.hint") }}</p>
+  <form class="stack" method="post" action="{{ page.path }}/quiet-hours">
+    {% for field in quiet %}
+    <div class="field">
+      <label for="{{ field.id }}">{{ t("notify.field." ~ field.id) }}</label>
+      <input class="input" type="time" id="{{ field.id }}" name="{{ field.id }}" required value="{{ field.value }}" dir="ltr"{{ described(field.id, ["quiet-hint"]) }}>
+      {{ error_of(field.id) }}
+    </div>
+    {% endfor %}
+    <button type="submit" class="button">{{ t("chat.save") }}</button>
+  </form>
+  </div>
+</details>
+<details class="card fold" aria-labelledby="outlook-title" data-testid="outlook-card"{% if "outlook-client-id" in invalid or "outlook-client-secret" in invalid %} open{% endif %}>
+  <summary><h2 id="outlook-title">{{ t("outlook.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("outlook.about") }}</p>
+  <form class="stack" method="post" action="{{ page.path }}/outlook" novalidate>
+    <div class="field">
+      <label for="outlook-client-id">{{ t("outlook.field.client_id") }}</label>
+      <input class="input" type="text" id="outlook-client-id" name="client_id" value="{{ outlook.client_id }}" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" required{{ described("outlook-client-id", ["outlook-client-id-hint"]) }}>
+      <p class="muted" id="outlook-client-id-hint">{{ t("outlook.hint.client_id") }}</p>
+      {{ error_of("outlook-client-id") }}
+    </div>
+    <div class="field">
+      <label for="outlook-client-secret">{{ t("outlook.field.client_secret") }}</label>
+      <input class="input" type="password" id="outlook-client-secret" name="client_secret" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr"{{ described("outlook-client-secret", ["outlook-client-secret-hint", "outlook-client-secret-status"]) }}>
+      {% if not outlook.secret.is_set %}
+      {% set state = t("notify.secret.unset") %}
+      {% else %}
+      {% set changed = (outlook.secret.updated_at | local_time).strftime("%d/%m/%Y") %}
+      {% set state = t("notify.secret.set").format(last4=outlook.secret.last4, date=changed) if outlook.secret.last4 else t("notify.secret.set_no_hint").format(date=changed) %}
+      {% endif %}
+      <p id="outlook-client-secret-status">{{ state }}</p>
+      <p class="muted" id="outlook-client-secret-hint">{{ t("outlook.hint.client_secret") }}</p>
+      {{ error_of("outlook-client-secret") }}
+    </div>
+    <button type="submit" class="button button-primary">{{ t("outlook.save") }}</button>
+  </form>
+  {% if outlook.stored %}
+  <p>{{ t("outlook.remove_note") }}</p>
+  {{ confirm("outlook-remove", t("outlook.confirm"), t("outlook.remove_note"), page.path ~ "/outlook/remove", t("outlook.remove"), t("common.cancel"), {}) }}
+  {% endif %}
+  <div class="stack">
+    <button type="button" class="button" disabled aria-describedby="outlook-connect-reason">{{ t("outlook.connect") }}</button>
+    <p class="muted" id="outlook-connect-reason">{{ t("outlook.connect_reason") }}</p>
+  </div>
+  </div>
+</details>
+{% endblock %}

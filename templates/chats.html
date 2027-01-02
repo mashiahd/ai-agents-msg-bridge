@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<div class="page-title">
+  {% with brand = page.group %}{% include "partials/brand.html" %}{% endwith %}
+  <h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+</div>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+{% include "partials/decision.html" %}
+<nav class="tabs" aria-label="{{ t("chats.tabs") }}">
+  {% for choice, count in counts.items() %}
+  <a class="tab" href="{{ page.path }}?state={{ choice }}{% if kind %}&amp;kind={{ kind }}{% endif %}"{% if choice == state %} aria-current="page"{% endif %}>{{ t("chats.tab." ~ choice).format(count=count) }}</a>
+  {% endfor %}
+</nav>
+<nav class="actions kinds" aria-label="{{ t("chats.kinds") }}">
+  {% for choice in [none] + kinds %}
+  <a class="button choice" href="{{ page.path }}?state={{ state }}{% if choice %}&amp;kind={{ choice }}{% endif %}{% if q %}&amp;q={{ q | urlencode }}{% endif %}"{% if choice == kind %} aria-current="true"{% endif %}>{{ t("chats.kind." ~ (choice or "all")) }}</a>
+  {% endfor %}
+</nav>
+<form class="search" method="get" action="{{ page.path }}" role="search">
+  <input type="hidden" name="state" value="{{ state }}">
+  {% if kind %}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  {% endif %}
+  <div class="field">
+    <label for="q">{{ t("chats.search.label") }}</label>
+    <input class="input" type="search" id="q" name="q" value="{{ q }}" maxlength="100" dir="auto">
+  </div>
+  <button type="submit" class="button">{{ t("chats.search.submit") }}</button>
+</form>
+{% if needs_key %}
+<div class="message message-warning" data-testid="names-need-key">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <p>{{ t("chats.need_key") }} <a href="{{ source.path }}">{{ t("chats.need_key_link") }}</a></p>
+</div>
+{% endif %}
+{% if result.items %}
+<table class="chats">
+  <caption class="visually-hidden">{{ t("chats.caption." ~ state) }}</caption>
+  {% set columns = ["chat"] + (["alias", "category", "kept"] if state == "approved" else []) + ["last_seen", "seen", "action"] %}
+  <thead>
+    <tr>
+      {% for column in columns %}
+      <th scope="col">{{ t("chats.column." ~ column) }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for chat in result.items %}
+    <tr>
+      {% for column in columns %}
+      {% if column == "chat" %}
+      <th scope="row">
+        <span class="cell-label">{{ t("chats.column.chat") }}</span>
+        <a class="chat-name" href="{{ page.path }}/{{ chat.id }}"><bdi class="cell-value" dir="auto">{{ name_of(chat) }}</bdi></a>
+        {% include "partials/chat_kind.html" %}
+      </th>
+      {% else %}
+      <td>
+        <span class="cell-label">{{ t("chats.column." ~ column) }}</span>
+        {% if column == "alias" %}
+        <bdi class="cell-value" dir="ltr">{{ chat.alias }}</bdi>
+        {% elif column == "category" %}
+        <bdi class="cell-value" dir="ltr">{{ chat.category }}</bdi>
+        {% elif column == "kept" %}
+        {{ t("chats.day") if chat.retention_days == 1 else t("chats.days").format(days=chat.retention_days) }}
+        {% elif column == "last_seen" %}
+        {% with seconds = chat.last_seen_at / 1000 %}{% include "partials/time.html" %}{% endwith %}
+        {% elif column == "seen" %}
+        {{ t("chats.time") if chat.seen_count == 1 else t("chats.times").format(count=chat.seen_count) }}
+        {% elif state == "pending" %}
+        {% with back = "list" %}{% include "partials/decide.html" %}{% endwith %}
+        {% else %}
+        <a class="button" href="{{ page.path }}/{{ chat.id }}" aria-label="{{ t("chats.edit_named").format(name=name_of(chat)) }}">{{ t("chats.edit") }}</a>
+        {% endif %}
+      </td>
+      {% endif %}
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state" data-testid="chats-empty">
+  {% with name = page.icon %}{% include "partials/icon.html" %}{% endwith %}
+  {% if q %}
+  <p class="empty-title">{{ t("chats.empty.search") }}</p>
+  <a class="button" href="{{ page.path }}?state={{ state }}{% if kind %}&amp;kind={{ kind }}{% endif %}">{{ t("chats.search.clear") }}</a>
+  {% else %}
+  <p class="empty-title">{{ t("chats.empty." ~ state ~ ".title") }}</p>
+  <p class="muted">{{ t("chats.empty." ~ state ~ ".detail") }}</p>
+  {% if state == "pending" %}
+  <a class="button" href="{{ source.path }}">{{ t("chats.empty.setup." ~ source.key) }}</a>
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% if result.pages > 1 %}
+<nav class="pagination" aria-label="{{ t("chats.pagination.label") }}">
+  {% if result.page > 1 %}
+  <a class="button" href="{{ page_url(result.page - 1) }}" rel="prev">{{ t("chats.pagination.previous") }}</a>
+  {% endif %}
+  <span>{{ t("chats.pagination.position").format(page=result.page, pages=result.pages) }}</span>
+  {% if result.page < result.pages %}
+  <a class="button" href="{{ page_url(result.page + 1) }}" rel="next">{{ t("chats.pagination.next") }}</a>
+  {% endif %}
+</nav>
+{% endif %}
+<section class="card" aria-labelledby="lock-title" data-testid="lock-card">
+  <h2 id="lock-title">{{ t("lock.title") }}</h2>
+  <p>{{ t("lock.explain") }}</p>
+  <p class="status">
+    {% with name = "lock" if locked else "unlock" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("lock.on" if locked else "lock.off") }}</span>
+  </p>
+  <form method="post" action="{{ page.path }}/lock">
+    <input type="hidden" name="locked" value="{{ "off" if locked else "on" }}">
+    <button type="submit" class="button">{{ t("lock.turn_off" if locked else "lock.turn_on") }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+alembic
+cryptg
+cryptography
+fastapi
+httpx2
+jinja2
+python-dotenv
+python-multipart
+segno
+sqlalchemy
+telethon
+uvicorn
+wasenderapi

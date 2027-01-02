@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="{{ language }}" dir="{{ language.direction }}"{% if theme != "system" %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ t("app.name") }}</title>
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true}'>
+  {% block head %}{% endblock %}
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx-2.0.11.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/copy.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ t("shell.skip") }}</a>
+  <div class="shell">
+    <header class="app-header">
+      <div class="topbar">
+        <p class="app-name"><bdi>{{ t("app.name") }}</bdi></p>
+        <button type="button" class="button" id="menu-open" aria-haspopup="dialog" aria-controls="drawer" data-dialog-open="drawer" data-testid="menu-open">
+          {% with name = "menu" %}{% include "partials/icon.html" %}{% endwith %}
+          <span>{{ t("shell.menu") }}</span>
+        </button>
+      </div>
+      <div class="sidebar" data-testid="app-sidebar">
+        {% with prefix = "sidebar" %}{% include "partials/navigation.html" %}{% endwith %}
+      </div>
+    </header>
+    <main id="main" class="content" tabindex="-1">
+      {% if otp_missing %}
+      <div class="message message-warning" data-testid="otp-missing">
+        {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+        <div class="stack">
+          <p>{{ t("shell.otp_missing") }} <a href="/admin/security#otp">{{ t("shell.otp_turn_on") }}</a></p>
+          <form method="post" action="/admin/security/otp/reminder">
+            <input type="hidden" name="page" value="{{ page.key }}">
+            <button type="submit" class="button">{{ t("shell.otp_dismiss") }}</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <dialog class="drawer" id="drawer" aria-label="{{ t("shell.menu") }}" data-testid="app-drawer">
+    <div class="drawer-panel">
+      <form method="dialog" class="drawer-close">
+        <button type="submit" class="button" data-testid="menu-close">
+          {% with name = "close" %}{% include "partials/icon.html" %}{% endwith %}
+          <span>{{ t("shell.close") }}</span>
+        </button>
+      </form>
+      {% with prefix = "drawer" %}{% include "partials/navigation.html" %}{% endwith %}
+    </div>
+  </dialog>
+</body>
+</html>

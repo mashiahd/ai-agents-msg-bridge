@@ -1,0 +1,6 @@
+{% if done %}
+<p class="message" role="status">{{ t("done." ~ done) }}</p>
+{% endif %}
+{% if busy %}
+<p class="message message-error" role="alert">{{ t("error.busy") }}</p>
+{% endif %}

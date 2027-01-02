@@ -1,0 +1,2 @@
+{% set when = seconds | local_time %}
+<time dir="ltr" datetime="{{ when.isoformat(timespec="minutes") }}">{{ when.strftime("%H:%M %d/%m/%Y") }}</time>

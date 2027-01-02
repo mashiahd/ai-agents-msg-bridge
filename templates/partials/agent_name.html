@@ -1,0 +1,9 @@
+<span class="agent-name">
+  {% for platform in agent.platforms %}
+  {% with brand = platform %}{% include "partials/brand.html" %}{% endwith %}<span class="visually-hidden">{{ t("nav.group." ~ platform) }}</span>
+  {% endfor %}
+  <bdi dir="auto">{{ agent.name }}</bdi>
+</span>
+{% if not agent.platforms %}
+<span class="chat-type">{{ t("agents.no_platform") }}</span>
+{% endif %}

@@ -1,0 +1,5 @@
+{% set state = "no_key" if not agent.key_last4 else "active" if agent.is_active else "off" %}
+<span class="status">
+  {% with name = {"active": "ready", "off": "lock", "no_key": "missing"}[state] %}{% include "partials/icon.html" %}{% endwith %}
+  <span>{{ t("agents.state." ~ state) }}</span>
+</span>

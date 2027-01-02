@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{ language }}" dir="{{ language.direction }}"{% if theme != "system" %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ t("login.title") }} · {{ t("app.name") }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main class="setup" id="main">
+  {% include "partials/bridge.html" %}
+  <p class="app-name"><bdi>{{ t("app.name") }}</bdi></p>
+  <h1>{{ t("login.title") }}</h1>
+  {% if problem %}
+  <p class="message message-error" id="login-error" role="alert">{{ t("login.problem." ~ problem).format(seconds=seconds) }}</p>
+  {% endif %}
+  {% if step == "no_account" %}
+  <section class="card">
+    <p>{{ t("login.no_account") }}</p>
+    <pre class="code-block" dir="ltr">sudo {{ folder }}/deploy/password.sh</pre>
+  </section>
+  {% elif step == "code" %}
+  <form class="card" method="post" action="/admin/login/code">
+    <input type="hidden" name="page" value="{{ page_key }}">
+    <div class="field">
+      <label for="code">{{ t("login.code") }}</label>
+      <input class="input" type="text" id="code" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="14" required autofocus aria-describedby="code-hint{% if problem %} login-error{% endif %}"{% if problem == "wrong_code" %} aria-invalid="true"{% endif %}>
+      <p class="muted" id="code-hint">{{ t("login.code_hint") }}</p>
+    </div>
+    <button type="submit" class="button button-primary">{{ t("login.submit") }}</button>
+  </form>
+  {% else %}
+  <form class="card" method="post" action="/admin/login">
+    <input type="hidden" name="page" value="{{ page_key }}">
+    <div class="field">
+      <label for="username">{{ t("login.username") }}</label>
+      <input class="input" type="text" id="username" name="username" value="{{ username }}" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required{% if not username %} autofocus{% endif %}{% if problem %} aria-describedby="login-error"{% endif %}{% if problem == "wrong" %} aria-invalid="true"{% endif %}>
+    </div>
+    <div class="field">
+      <label for="password">{{ t("login.password") }}</label>
+      <input class="input" type="password" id="password" name="password" dir="ltr" autocomplete="current-password" maxlength="128" required{% if username %} autofocus{% endif %}{% if problem %} aria-describedby="login-error"{% endif %}{% if problem == "wrong" %} aria-invalid="true"{% endif %}>
+    </div>
+    <button type="submit" class="button button-primary">{{ t("login.submit") }}</button>
+  </form>
+  <p class="muted">{{ t("login.forgot") }}</p>
+  {% endif %}
+  <form class="actions" method="post" action="/admin/login/language" aria-label="{{ t("prefs.language") }}">
+    <input type="hidden" name="page" value="{{ page_key }}">
+    {% for choice, name in language_names %}
+    <button type="submit" class="button" name="lang" value="{{ choice }}" lang="{{ choice }}"{% if choice == language %} aria-current="true"{% endif %}>{{ name }}</button>
+    {% endfor %}
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% if decision %}
+{% set chat, readers = decision %}
+<div class="message" role="status" data-testid="decided">
+  <p><strong><bdi dir="auto">{{ name_of(chat) }}</bdi></strong></p>
+  {% if chat.state == "approved" %}
+  <p>{{ t("decided.approved." ~ chat.chat_type) }}</p>
+  {% if readers %}
+  <p><span>{{ t("decided.readers") }}</span> {% for reader in readers %}<bdi class="reader" dir="auto">{{ reader }}</bdi>{% endfor %}</p>
+  {% else %}
+  <p>{{ t("decided.no_readers").format(category=chat.category) }}</p>
+  {% endif %}
+  {% else %}
+  <p>{{ t("decided.excluded") }}</p>
+  {% endif %}
+  <p><a href="/admin/{{ chat.platform }}/chats/{{ chat.id }}">{{ t("decided.change") }}</a></p>
+</div>
+{% endif %}

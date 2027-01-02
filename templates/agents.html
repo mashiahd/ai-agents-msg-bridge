@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% if ready %}
+<p class="message" role="status" data-testid="agent-ready">{{ t("agents.ready").format(name=ready) }}</p>
+{% endif %}
+{% if rows %}
+<p class="toolbar"><a class="button button-primary" href="{{ page.path }}/new">{{ t("agents.create") }}</a></p>
+<table class="chats">
+  <caption class="visually-hidden">{{ t("agents.caption") }}</caption>
+  <thead>
+    <tr>
+      {% for column in ["name", "state", "reads", "last", "key", "action"] %}
+      <th scope="col">{{ t("agents.column." ~ column) }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for agent, readable, last_at in rows %}
+    <tr>
+      <th scope="row">
+        <span class="cell-label">{{ t("agents.column.name") }}</span>
+        <a class="chat-name" href="{{ page.path }}/{{ agent.id }}"><bdi class="cell-value" dir="auto">{{ agent.name }}</bdi></a>
+        <span class="chat-type"><bdi dir="ltr">{{ agent.slug }}</bdi></span>
+      </th>
+      <td>
+        <span class="cell-label">{{ t("agents.column.state") }}</span>
+        {% include "partials/agent_state.html" %}
+      </td>
+      <td>
+        <span class="cell-label">{{ t("agents.column.reads") }}</span>
+        {% if agent.platforms and agent.categories %}
+        <span class="agent-name">{% for platform in agent.platforms %}{% with brand = platform %}{% include "partials/brand.html" %}{% endwith %}<span class="visually-hidden">{{ t("nav.group." ~ platform) }}</span>{% endfor %}
+          <span>{{ t("agents.reads.one" if readable == 1 else "agents.reads.many").format(count=readable) }}</span></span>
+        <bdi class="cell-value chat-type" dir="ltr">{{ agent.categories | join(", ") }}</bdi>
+        {% else %}
+        <span>{{ t("agents.nothing") }}</span>
+        {% endif %}
+      </td>
+      <td>
+        <span class="cell-label">{{ t("agents.column.last") }}</span>
+        {% if last_at %}
+        {% with seconds = last_at %}{% include "partials/time.html" %}{% endwith %}
+        {% else %}
+        <span>{{ t("home.never_read") }}</span>
+        {% endif %}
+      </td>
+      <td>
+        <span class="cell-label">{{ t("agents.column.key") }}</span>
+        {% if agent.key_last4 %}
+        <bdi dir="ltr">{{ prefix }}…{{ agent.key_last4 }}</bdi>
+        {% else %}
+        <span>{{ t("agents.state.no_key") }}</span>
+        {% endif %}
+      </td>
+      <td>
+        <span class="cell-label">{{ t("agents.column.action") }}</span>
+        <a class="button" href="{{ page.path }}/{{ agent.id }}" aria-label="{{ t("agents.details_named").format(name=agent.name) }}">{{ t("agents.details") }}</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state" data-testid="agents-empty">
+  {% with name = page.icon %}{% include "partials/icon.html" %}{% endwith %}
+  <p class="empty-title">{{ t("agents.empty.title") }}</p>
+  <p class="muted">{{ t("agents.empty.detail") }}</p>
+  <a class="button button-primary" href="{{ page.path }}/new">{{ t("agents.create") }}</a>
+</div>
+{% endif %}
+{% endblock %}

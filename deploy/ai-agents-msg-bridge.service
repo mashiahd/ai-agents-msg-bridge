@@ -1,0 +1,47 @@
+# Installed by deploy/install.sh into /etc/systemd/system/
+[Unit]
+Description=ai-agents-msg-bridge
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=msgbridge
+Group=msgbridge
+WorkingDirectory=/opt/ai-agents-msg-bridge
+EnvironmentFile=/opt/ai-agents-msg-bridge/.env
+ExecStart=/opt/ai-agents-msg-bridge/.venv/bin/python app.py -prod
+Restart=on-failure
+RestartSec=5
+# Keep above twice drain_timeout_seconds in config.toml, or waiting messages are cut off
+TimeoutStopSec=90
+# Every connection is an open file. The usual 1024 are quickly used up
+LimitNOFILE=65536
+
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/opt/ai-agents-msg-bridge/data /opt/ai-agents-msg-bridge/logs
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% set shown = name or t("contacts.unknown").format(id=contact.id) %}
+{% block title %}{{ shown }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ back }}#people">{{ t("people.back").format(name="\u2068" ~ chat_name ~ "\u2069") }}</a>
+<h1><bdi dir="auto">{{ shown }}</bdi></h1>
+{% include "partials/messages.html" %}
+{% if failed %}
+<p class="message message-error" role="alert">{{ t("contacts.merge.failed") }}</p>
+{% endif %}
+<dl class="facts">
+  {% for identity in contact.identities %}
+  <dt>{{ t("contacts.kind." ~ identity.kind) }}</dt>
+  <dd><bdi class="code" dir="ltr">{{ identity.value }}</bdi></dd>
+  {% endfor %}
+</dl>
+<form class="card" method="post" action="{{ url }}/name">
+  <div class="field">
+    <label for="name">{{ t("people.name") }}</label>
+    <input class="input" type="text" id="name" name="name" value="{{ typed }}" maxlength="{{ max_name }}" dir="auto" autocomplete="off" aria-describedby="name-hint{% if bad_name %} name-error{% endif %}"{% if bad_name %} aria-invalid="true"{% endif %}>
+    <p class="muted" id="name-hint">{{ t("people.name_hint") }}</p>
+    {% if bad_name %}
+    <p class="field-error" id="name-error" role="alert">{{ t("contacts.name.invalid").format(max=max_name) }}</p>
+    {% endif %}
+  </div>
+  <button type="submit" class="button button-primary">{{ t("people.save") }}</button>
+</form>
+<section class="card" aria-labelledby="link-title">
+  <h2 id="link-title">{{ t("people.link.title") }}</h2>
+  <p>{{ t("people.link.about") }}</p>
+  <form class="search" method="get" action="{{ url }}" role="search">
+    <div class="field">
+      <label for="q">{{ t("contacts.search.label") }}</label>
+      <input class="input" type="search" id="q" name="q" value="{{ q }}" maxlength="100" dir="auto">
+    </div>
+    <button type="submit" class="button">{{ t("chats.search.submit") }}</button>
+  </form>
+  {% if others %}
+  <ul class="rows link-people">
+    {% for other in others %}
+    {% set identity = identity_of(other) %}
+    <li class="row">
+      <div class="row-text">
+        <span class="chat-name"><bdi dir="auto">{{ name_of(other) }}</bdi></span>
+        {% if identity %}<span class="chat-type"><bdi dir="ltr">{{ identity.value.partition("@")[0] }}</bdi></span>{% endif %}
+      </div>
+      {{ confirm("link-" ~ other.id, t("people.link.confirm").format(name=name_of(other)), t("people.link.explain"), url ~ "/link", t("people.link.submit"), t("common.cancel"), {"other": other.id}, danger=false) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">{{ t("people.link.none") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

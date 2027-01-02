@@ -1,0 +1,21 @@
+# Non-secret settings. Copy to config.toml. Relative paths start at this file.
+
+[database]
+path = "data/app.db"  # local disk only, never a network share
+
+[logging]
+dir = "logs"
+
+[backup]
+dir = "data/backups"  # encrypted copies, kept 14 days
+
+[queue]
+max_size = 10000            # waiting write jobs. When full, senders are asked to retry
+drain_timeout_seconds = 30  # on shutdown. Keep the service manager's stop timeout above twice this
+
+[cookie]
+secure = false  # true in production, where the browser always uses HTTPS
+
+[tls]  # written by -setup, used by -prod
+cert_file = "data/tls/app.crt"
+key_file = "data/tls/app.key"

@@ -1,0 +1,34 @@
+{# The login protection. Choosing a plan swaps the card. #}
+{% from "partials/copy.html" import copy_button %}
+{% set plan = limit.plan %}
+<details class="card fold" id="login-limit" aria-labelledby="limit-title"{% if is_part or open_limit %} open{% endif %}>
+  <summary><h2 id="limit-title">{{ t("waf.limit.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("waf.limit.about") }}</p>
+  <h3>{{ t("waf.limit.plan") }}</h3>
+  <nav class="actions" aria-label="{{ t("waf.limit.plan") }}">
+    {% for choice in limit.plans %}
+    <a class="button choice" id="plan-{{ choice }}" href="{{ page.path }}?plan={{ choice }}#login-limit" hx-get="{{ page.path }}?plan={{ choice }}" hx-target="#login-limit" hx-swap="outerHTML"{% if choice == plan %} aria-current="true"{% endif %}>{{ t("waf.limit." ~ choice ~ ".title") }}</a>
+    {% endfor %}
+  </nav>
+  <p><strong>{{ t("waf.limit." ~ plan ~ ".means") }}</strong></p>
+  <ol class="steps">
+    {% for step in ["open", "create", "paste", "deploy"] %}
+    <li>{{ t("waf.limit.step." ~ step) }}</li>
+    {% endfor %}
+  </ol>
+  <h3 id="limit-expression-title">{{ t("waf.expression") }}</h3>
+  {{ copy_button("limit-expression", t("copy.button"), t("copy.done")) }}
+  <pre class="code-block" id="limit-expression" dir="ltr" tabindex="0" role="region" aria-labelledby="limit-title limit-expression-title">{{ limit.expression }}</pre>
+  <h3>{{ t("waf.limit.values") }}</h3>
+  <dl class="facts">
+    {% for name in ["same", "rate", "action", "duration"] %}
+    <dt>{{ t("waf.limit." ~ name) }}</dt>
+    <dd>{{ t("waf.limit." ~ plan ~ "." ~ name) }}</dd>
+    {% endfor %}
+  </dl>
+  <p class="muted">{{ t("waf.limit." ~ plan ~ ".note") }}</p>
+  <h3>Nginx</h3>
+  <p>{{ t("waf.limit.nginx") }} <a href="/admin/address#nginx-title">{{ t("pages.address.title") }}</a></p>
+  </div>
+</details>

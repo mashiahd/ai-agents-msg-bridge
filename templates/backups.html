@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "partials/confirm.html" import confirm %}
+{% macro problem_text(field) -%}
+{{ t("security.problem." ~ problems[field]).format(seconds=seconds) if field == "confirm_password" else t("backups.problem." ~ problems[field]).format(megabytes=megabytes) }}
+{%- endmacro %}
+{% macro state_of(field, hint) -%}
+{%- set ids = ([field ~ "-hint"] if hint else []) + ([field ~ "-error"] if field in problems else []) -%}
+{%- if ids %} aria-describedby="{{ ids | join(" ") }}"{% endif %}
+{%- if field in problems %} aria-invalid="true"{% endif %}
+{%- endmacro %}
+{% macro error_of(field) %}
+{% if field in problems %}
+<p class="field-error" id="{{ field }}-error">{{ problem_text(field) }}</p>
+{% endif %}
+{% endmacro %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block head %}{% if download %}<meta http-equiv="refresh" content="0;url={{ page.path }}/{{ download }}/download">{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+{% if problems %}
+<div class="message message-error" role="alert">
+  <p>{{ t("chat.summary") }}</p>
+  <ul>
+    {% for field in problems %}
+    <li><a href="#{{ "backup" if field == "source" else field }}">{{ problem_text(field) }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% if remind %}
+<div class="message message-warning" data-testid="backup-reminder">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <p>{{ t("backups.reminder.never") if downloaded_at is none else t("backups.reminder.old").format(days=remind_days) }}</p>
+</div>
+{% endif %}
+<section class="card" aria-labelledby="status-title">
+  <h2 id="status-title">{{ t("backups.status.title") }}</h2>
+  <p class="status">
+    {% with name = "ready" if passphrase.is_set else "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <span>{{ t("backups.status.on" if passphrase.is_set else "backups.status.off") }}</span>
+  </p>
+  <dl class="facts">
+    <dt>{{ t("backups.status.last") }}</dt>
+    <dd>
+      {% if backups %}
+      {% with seconds = backups[0][0].made_at %}{% include "partials/time.html" %}{% endwith %}
+      {% else %}
+      {{ t("backups.status.no_backup") }}
+      {% endif %}
+    </dd>
+    <dt>{{ t("backups.status.downloaded") }}</dt>
+    <dd>
+      {% if downloaded_at is none %}
+      {{ t("backups.status.never") }}
+      {% else %}
+      {% with seconds = downloaded_at %}{% include "partials/time.html" %}{% endwith %}
+      {% endif %}
+    </dd>
+  </dl>
+  <p>{{ t("backups.status.local") }}</p>
+  <p>{{ t("backups.status.fernet") }}</p>
+  <form id="create" method="post" action="{{ page.path }}/create">
+    <button type="submit" class="button button-primary"{% if "create" in problems %} aria-describedby="create-error"{% endif %}>{{ t("backups.create") }}</button>
+  </form>
+  {{ error_of("create") }}
+</section>
+<section class="card" aria-labelledby="list-title">
+  <h2 id="list-title">{{ t("backups.list.title") }}</h2>
+  <p class="muted">{{ t("backups.list.kept").format(days=keep_days) }}</p>
+  {% if backups %}
+  <table class="chats">
+    <caption class="visually-hidden">{{ t("backups.list.title") }}</caption>
+    <thead>
+      <tr>
+        {% for column in ["made", "size", "action"] %}
+        <th scope="col">{{ t("backups.column." ~ column) }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for backup, unit, size in backups %}
+      <tr>
+        <th scope="row">
+          <span class="cell-label">{{ t("backups.column.made") }}</span>
+          {% with seconds = backup.made_at %}{% include "partials/time.html" %}{% endwith %}
+          {% if backup.is_safety_copy %}
+          <span class="chat-type">{{ t("backups.safety") }}</span>
+          {% endif %}
+        </th>
+        <td>
+          <span class="cell-label">{{ t("backups.column.size") }}</span>
+          <bdi dir="ltr">{{ t("backups.size." ~ unit).format(size=size) }}</bdi>
+        </td>
+        <td>
+          <a class="button" href="{{ page.path }}/{{ backup.name }}/download" aria-label="{{ t("backups.download_named").format(when=(backup.made_at | local_time).strftime("%H:%M %d/%m/%Y")) }}">{{ t("backups.download") }}</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p data-testid="backups-empty">{{ t("backups.list.empty") }}</p>
+  {% endif %}
+</section>
+<details class="card fold" aria-labelledby="passphrase-title"{% if not passphrase.is_set %} open{% endif %}>
+  <summary><h2 id="passphrase-title">{{ t("backups.passphrase.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("backups.passphrase.explain") }}</p>
+  {% if passphrase.is_set %}
+  {% set made_on = (passphrase.updated_at | local_time).strftime("%d/%m/%Y") %}
+  <p>{{ t("backups.passphrase.set").format(last4=passphrase.last4, date=made_on) }}</p>
+  <p class="muted">{{ t("backups.passphrase.older").format(days=keep_days) }}</p>
+  {{ confirm("passphrase-dialog", t("backups.passphrase.confirm"), t("backups.passphrase.older").format(days=keep_days), page.path ~ "/passphrase", t("backups.passphrase.replace"), t("common.cancel"), {}) }}
+  {% else %}
+  <form method="post" action="{{ page.path }}/passphrase">
+    <button type="submit" class="button button-primary">{{ t("backups.passphrase.make") }}</button>
+  </form>
+  {% endif %}
+  </div>
+</details>
+<details class="card fold" id="restore" aria-labelledby="restore-title"{% if problems and "create" not in problems %} open{% endif %}>
+  <summary><h2 id="restore-title">{{ t("backups.restore.title") }}</h2></summary>
+  <div class="fold-body">
+  <p>{{ t("backups.restore.explain") }}</p>
+  <p>{{ t("backups.restore.kept") }}</p>
+  {% if not is_inside %}
+  <div class="message message-warning" data-testid="restore-inside">
+    {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+    <div>
+      <p>{{ t("backups.restore.inside") }}</p>
+      {% if is_local %}
+      <pre class="code-block" dir="ltr">ssh -L {{ port }}:127.0.0.1:{{ port }} &lt;user&gt;@&lt;server&gt;</pre>
+      {% else %}
+      <a href="{{ direct }}#restore" dir="ltr">{{ direct }}</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% if not passphrase.is_set %}
+  <p>{{ t("backups.restore.needs_passphrase") }}</p>
+  {% endif %}
+  {{ error_of("restore") }}
+  <form class="field" method="post" action="{{ page.path }}/restore" enctype="multipart/form-data">
+    <fieldset class="field">
+      <legend>{{ t("backups.restore.source") }}</legend>
+      <p class="muted" id="source-hint">{{ t("backups.restore.source_hint") }}</p>
+      <label for="backup">{{ t("backups.restore.list") }}</label>
+      <select class="input" id="backup" name="backup"{{ state_of("source", true) }}>
+        <option value="">{{ t("backups.restore.none") }}</option>
+        {% for backup, unit, size in backups %}
+        <option value="{{ backup.name }}"{% if backup.name == chosen %} selected{% endif %}>{{ t("backups.restore.option_safety" if backup.is_safety_copy else "backups.restore.option").format(when=(backup.made_at | local_time).strftime("%H:%M %d/%m/%Y"), size=t("backups.size." ~ unit).format(size=size)) }}</option>
+        {% endfor %}
+      </select>
+      <label for="upload">{{ t("backups.restore.upload") }}</label>
+      <input class="input file" type="file" id="upload" name="upload" accept=".bak" data-max-bytes="{{ max_bytes }}" data-too-large="upload-too-large"{{ state_of("source", true) }}>
+      <p class="field-error" id="upload-too-large" role="alert" hidden>{{ t("backups.problem.too_large").format(megabytes=megabytes) }}</p>
+      {{ error_of("source") }}
+    </fieldset>
+    <div class="field">
+      <label for="passphrase">{{ t("backups.restore.passphrase") }}</label>
+      <input class="input" type="password" id="passphrase" name="passphrase" autocomplete="off" dir="ltr" required{{ state_of("passphrase", false) }}>
+      {{ error_of("passphrase") }}
+    </div>
+    <div class="field">
+      <label class="check" for="understood">
+        <input type="checkbox" id="understood" name="understood" required{{ state_of("understood", false) }}>
+        <span>{{ t("backups.restore.understood") }}</span>
+      </label>
+      {{ error_of("understood") }}
+    </div>
+    <div class="field">
+      <label for="confirm_password">{{ t("backups.restore.login_password") }}</label>
+      <input class="input" type="password" id="confirm_password" name="confirm_password" autocomplete="current-password" maxlength="128" dir="ltr" required{{ state_of("confirm_password", false) }}>
+      {{ error_of("confirm_password") }}
+    </div>
+    <div class="actions">
+      <button type="submit" class="button button-danger">{{ t("backups.restore.submit") }}</button>
+    </div>
+  </form>
+  </div>
+</details>
+{% endblock %}

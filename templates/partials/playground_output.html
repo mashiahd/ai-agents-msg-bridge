@@ -1,0 +1,47 @@
+{# Every answer the agent would get, in the order it asks. #}
+{% from "partials/copy.html" import copy_button %}
+<section id="output" class="playground-output"{% if output %} aria-labelledby="output-title"{% endif %}>
+  {% if output and not output.answers %}
+  <p class="message message-warning" role="alert">{{ t("playground.nothing") }}</p>
+  {% elif output %}
+  {% set summary = t("playground.summary").format(chats=output.answers | length, messages=output.shown, tokens=output.tokens) %}
+  <h2 class="section-title" id="output-title">{{ t("playground.output") }}</h2>
+  <p><strong>{{ summary }}</strong></p>
+  <p class="muted">{{ t("playground.estimate") }}</p>
+  {% for call in output.first %}
+  <details class="card fold">
+    <summary><h3 id="{{ call.key }}-title">{{ t("playground.first." ~ call.key) }}</h3></summary>
+    <div class="fold-body">
+      <p><code class="code" dir="ltr">{{ call.path }}</code></p>
+      <p class="muted">{{ t("preview.tokens").format(count=call.tokens) }}</p>
+      {{ copy_button("out-" ~ call.key, t("copy.button"), t("copy.done")) }}
+      <pre class="code-block" id="out-{{ call.key }}" dir="ltr" tabindex="0" role="region" aria-labelledby="{{ call.key }}-title">{{ call.text }}</pre>
+    </div>
+  </details>
+  {% endfor %}
+  {% for answer in output.answers %}
+  {% set chat = answer.chat %}
+  <section class="card" aria-labelledby="answer-{{ chat.id }}-title" data-testid="answer">
+    <h3 class="pick-name" id="answer-{{ chat.id }}-title">
+      {% with brand = chat.platform %}{% include "partials/brand.html" %}{% endwith %}
+      <bdi dir="auto">{{ chat.title or chat.alias }}</bdi>
+    </h3>
+    <p><code class="code" dir="ltr">{{ answer.path }}</code></p>
+    {% if answer.problem %}
+    <p class="field-error">{{ t("playground.refused") }}</p>
+    <pre class="code-block" dir="ltr" tabindex="0" role="region" aria-labelledby="answer-{{ chat.id }}-title">{{ answer.problem }}</pre>
+    {% else %}
+    <p class="muted">{{ t("playground.count").format(shown=answer.shown, total=answer.total, tokens=answer.tokens) }}</p>
+    {% if not answer.shown %}
+    <p>{{ t("preview.empty") }}</p>
+    {% endif %}
+    {{ copy_button("out-" ~ chat.id, t("copy.button"), t("copy.done")) }}
+    <pre class="code-block" id="out-{{ chat.id }}" dir="ltr" tabindex="0" role="region" aria-labelledby="answer-{{ chat.id }}-title">{{ answer.text }}</pre>
+    {% endif %}
+  </section>
+  {% endfor %}
+  {% endif %}
+</section>
+{% if output %}
+<p id="playground-announce" hx-swap-oob="innerHTML">{{ summary if output.answers else t("playground.nothing") }}</p>
+{% endif %}

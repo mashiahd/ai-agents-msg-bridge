@@ -1,0 +1,105 @@
+{% macro state_of(field, hint) -%}
+{%- set ids = ([field ~ "-hint"] if hint else []) + ([field ~ "-error"] if field in problems else []) -%}
+{%- if ids %} aria-describedby="{{ ids | join(" ") }}"{% endif %}
+{%- if field in problems %} aria-invalid="true"{% endif %}
+{%- endmacro %}
+{% macro described(field, hint) -%}
+{%- set ids = ([field ~ "-hint"] if hint else []) + ([field ~ "-error"] if field in problems else []) -%}
+{%- if ids %} aria-describedby="{{ ids | join(" ") }}"{% endif %}
+{%- endmacro %}
+{% macro problem_text(field) -%}
+{{ t(("agents.problem." if problems[field] == "taken" else "problem.") ~ problems[field]).format(**limits[field]) }}
+{%- endmacro %}
+{% macro error_of(field) %}
+{% if field in problems %}
+<p class="field-error" id="{{ field }}-error">{{ problem_text(field) }}</p>
+{% endif %}
+{% endmacro %}
+{% if problems %}
+<div class="message message-error" role="alert">
+  <p>{{ t("chat.summary") }}</p>
+  <ul>
+    {% for field in problems %}
+    <li>
+      <a href="#{{ field }}">{{ t("agents.field." ~ field) }}</a>
+      <span>{{ problem_text(field) }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<form class="card" method="post" action="{{ action }}">
+  <div class="field">
+    <label for="name">{{ t("agents.field.name") }}</label>
+    <input class="input" type="text" id="name" name="name" value="{{ form.name }}" dir="auto" autocomplete="off"{{ state_of("name", false) }}>
+    {{ error_of("name") }}
+  </div>
+  <div class="field">
+    <label for="slug">{{ t("agents.field.slug") }}</label>
+    <input class="input" type="text" id="slug" name="slug" value="{{ form.slug }}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"{{ state_of("slug", true) }}>
+    <p class="muted" id="slug-hint">{{ t("agents.hint.slug") }}</p>
+    {{ error_of("slug") }}
+  </div>
+  <fieldset class="group">
+    <legend>{{ t("agents.group.read") }}</legend>
+  <fieldset class="field" id="platforms"{{ described("platforms", false) }}>
+    <legend>{{ t("agents.field.platforms") }}</legend>
+    <div class="checks">
+      {% for platform in platforms %}
+      <label class="check" for="platforms-{{ platform }}">
+        <input type="checkbox" id="platforms-{{ platform }}" name="platforms" value="{{ platform }}"{% if platform in form.platforms %} checked{% endif %}{% if "platforms" in problems %} aria-invalid="true"{% endif %}>
+        <span>{{ t("nav.group." ~ platform) }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {{ error_of("platforms") }}
+  </fieldset>
+  <fieldset class="field" id="categories"{{ described("categories", not categories) }}>
+    <legend>{{ t("agents.field.categories") }}</legend>
+    {% if categories %}
+    <div class="checks">
+      {% for category in categories %}
+      <label class="check" for="categories-{{ loop.index }}">
+        <input type="checkbox" id="categories-{{ loop.index }}" name="categories" value="{{ category }}"{% if category in form.categories %} checked{% endif %}{% if "categories" in problems %} aria-invalid="true"{% endif %}>
+        <bdi dir="ltr">{{ category }}</bdi>
+      </label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" id="categories-hint">{{ t("agents.hint.categories") }}</p>
+    {% endif %}
+    {{ error_of("categories") }}
+  </fieldset>
+  <div class="field">
+    <label for="max_requests_per_minute">{{ t("agents.field.max_requests_per_minute") }}</label>
+    <input class="input" type="text" id="max_requests_per_minute" name="max_requests_per_minute" value="{{ form.max_requests_per_minute }}" inputmode="numeric" dir="ltr"{{ state_of("max_requests_per_minute", true) }}>
+    <p class="muted" id="max_requests_per_minute-hint">{{ t("agents.hint.max_requests_per_minute").format(**limits.max_requests_per_minute) }}</p>
+    {{ error_of("max_requests_per_minute") }}
+  </div>
+  <div class="field">
+    <label for="max_messages">{{ t("agents.field.max_messages") }}</label>
+    <input class="input" type="text" id="max_messages" name="max_messages" value="{{ form.max_messages }}" inputmode="numeric" dir="ltr"{{ state_of("max_messages", true) }}>
+    <p class="muted" id="max_messages-hint">{{ t("agents.hint.max_messages").format(**limits.max_messages) }}</p>
+    {{ error_of("max_messages") }}
+  </div>
+  </fieldset>
+  <fieldset class="group">
+    <legend>{{ t("agents.group.send") }}</legend>
+  <div class="field">
+    <label for="max_sends_per_day">{{ t("agents.field.max_sends_per_day") }}</label>
+    <input class="input" type="text" id="max_sends_per_day" name="max_sends_per_day" value="{{ form.max_sends_per_day }}" inputmode="numeric" dir="ltr"{{ state_of("max_sends_per_day", true) }}>
+    <p class="muted" id="max_sends_per_day-hint">{{ t("agents.hint.max_sends_per_day").format(**limits.max_sends_per_day) }}</p>
+    {{ error_of("max_sends_per_day") }}
+  </div>
+  </fieldset>
+  <details class="more"{% if form.user_agent_regex or "user_agent_regex" in problems %} open{% endif %}>
+    <summary>{{ t("agents.group.more") }}</summary>
+  <div class="field">
+    <label for="user_agent_regex">{{ t("agents.field.user_agent_regex") }}</label>
+    <input class="input" type="text" id="user_agent_regex" name="user_agent_regex" value="{{ form.user_agent_regex }}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"{{ state_of("user_agent_regex", true) }}>
+    <p class="muted" id="user_agent_regex-hint">{{ t("agents.hint.user_agent_regex") }}</p>
+    {{ error_of("user_agent_regex") }}
+  </div>
+  </details>
+  <button type="submit" class="button button-primary">{{ submit }}</button>
+</form>

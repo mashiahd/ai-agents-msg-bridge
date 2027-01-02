@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ t("pages." ~ page.key ~ ".title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("pages." ~ page.key ~ ".title") }}</h1>
+<p class="lead">{{ t("pages." ~ page.key ~ ".description") }}</p>
+{% include "partials/messages.html" %}
+{% if unconfirmed %}
+<p class="message message-warning" role="alert">
+  {% with name = "missing" %}{% include "partials/icon.html" %}{% endwith %}
+  <span>{{ t("telegram.logout_unconfirmed") }}</span>
+</p>
+{% endif %}
+{% if refused %}
+<p class="message message-error" role="alert">{{ t("telegram.api.refused") }}</p>
+{% endif %}
+{# Outside the swapped region, so a screen reader hears only a new state. #}
+<p class="visually-hidden" id="telegram-announce" aria-live="polite"></p>
+{% if state not in ["connected", "reconnecting"] %}
+<p>{{ t("telegram.intro") }}</p>
+{% endif %}
+{# A key that Telegram refused is not a finished step. #}
+{% set key_done = state != "no_api_key" and problem != "bad_api_key" %}
+<details class="card fold" aria-labelledby="api-title"{% if not key_done or "api_id" in invalid or "api_hash" in invalid %} open{% endif %}>
+  <summary><h2 id="api-title">{{ t("telegram.api.title") }}</h2>{% if key_done %} <span class="fold-state">{% with name = "ready" %}{% include "partials/icon.html" %}{% endwith %}<span>{{ t("telegram.step.done") }}</span></span>{% endif %}</summary>
+  <div class="fold-body">
+  <p>{{ t("telegram.api.why") }}</p>
+  <ol class="steps">
+    <li>{{ t("telegram.api.step.site") }} <a href="https://my.telegram.org" target="_blank" rel="noopener noreferrer" dir="ltr">{{ t("telegram.api.step.link") }}</a></li>
+    <li>{{ t("telegram.api.step.login") }}</li>
+    <li>{{ t("telegram.api.step.tools") }}</li>
+    <li>{{ t("telegram.api.step.fill") }}</li>
+    <li>{{ t("telegram.api.step.copy") }}</li>
+  </ol>
+  <dl class="facts">
+    {% for field, status in [("api_id", api_id), ("api_hash", api_hash)] %}
+  {% if not status.is_set %}
+  {% set stored = t("telegram.api.unset") %}
+  {% else %}
+  {% set changed = (status.updated_at | local_time).strftime("%d/%m/%Y") %}
+  {% set stored = t("telegram.api.set").format(last4=status.last4, date=changed) if status.last4 else t("telegram.api.set_no_hint").format(date=changed) %}
+  {% endif %}
+    <dt>{{ t("telegram.api." ~ field) }}</dt>
+    <dd id="{{ field }}-status">{{ stored }}</dd>
+    {% endfor %}
+  </dl>
+  {% if locked %}
+  <p class="muted">{{ t("telegram.api.locked") }}</p>
+  {% else %}
+  <form class="field" method="post" action="{{ page.path }}/api-key">
+    {% for field, mode in [("api_id", "numeric"), ("api_hash", "text")] %}
+    <div class="field">
+      <label for="{{ field }}">{{ t("telegram.api." ~ field) }}</label>
+      <input class="input" type="password" id="{{ field }}" name="{{ field }}" inputmode="{{ mode }}" autocomplete="off" dir="ltr" required aria-describedby="{{ field }}-status{% if field in invalid %} {{ field }}-error{% endif %}"{% if field in invalid %} aria-invalid="true"{% endif %}>
+      {% if field in invalid %}
+      <p class="field-error" id="{{ field }}-error" role="alert">{{ t("telegram.api.invalid." ~ field) }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit" class="button{% if state == "no_api_key" %} button-primary{% endif %}">{{ t("telegram.api.save") }}</button>
+    </div>
+  </form>
+  {% endif %}
+  </div>
+</details>
+{% include "partials/telegram_status.html" %}
+<details class="card fold" aria-labelledby="media-title"{% if "megabytes" in invalid %} open{% endif %}>
+  <summary><h2 id="media-title">{{ t("telegram.media.title") }}</h2></summary>
+  <form class="fold-body" method="post" action="{{ page.path }}/media-limit">
+  <div class="field">
+    <label for="megabytes">{{ t("telegram.media.label") }}</label>
+    <input class="input" type="number" id="megabytes" name="megabytes" min="{{ smallest }}" max="{{ largest }}" step="1" required value="{{ megabytes }}" dir="ltr" aria-describedby="megabytes-hint{% if "megabytes" in invalid %} megabytes-error{% endif %}"{% if "megabytes" in invalid %} aria-invalid="true"{% endif %}>
+    <p class="muted" id="megabytes-hint">{{ t("telegram.media.hint").format(min=smallest, max=largest) }}</p>
+    {% if "megabytes" in invalid %}
+    <p class="field-error" id="megabytes-error" role="alert">{{ t("telegram.media.invalid").format(min=smallest, max=largest) }}</p>
+    {% endif %}
+  </div>
+  <button type="submit" class="button">{{ t("chat.save") }}</button>
+  </form>
+</details>
+{% include "partials/library.html" %}
+{% endblock %}

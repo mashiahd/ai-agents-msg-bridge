@@ -1,0 +1,18 @@
+{# From a list, the list comes back as it was: the search, the kind and the page. Home has none of them. #}
+{% set filters = [("q", q), ("kind", kind or ""), ("page", result.page)] if back == "list" else [] %}
+<div class="actions">
+  <form method="post" action="/admin/{{ chat.platform }}/chats/{{ chat.id }}/accept">
+    <input type="hidden" name="back" value="{{ back }}">
+    {% for field, value in filters %}
+    <input type="hidden" name="{{ field }}" value="{{ value }}">
+    {% endfor %}
+    <button type="submit" id="approve-{{ chat.platform }}-{{ chat.id }}" class="button button-primary" aria-label="{{ t("chats.approve_named").format(name=name_of(chat)) }}">{{ t("chats.approve") }}</button>
+  </form>
+  <form method="post" action="/admin/{{ chat.platform }}/chats/{{ chat.id }}/exclude">
+    <input type="hidden" name="back" value="{{ back }}">
+    {% for field, value in filters %}
+    <input type="hidden" name="{{ field }}" value="{{ value }}">
+    {% endfor %}
+    <button type="submit" id="exclude-{{ chat.platform }}-{{ chat.id }}" class="button" aria-label="{{ t("chats.exclude_named").format(name=name_of(chat)) }}">{{ t("chats.exclude") }}</button>
+  </form>
+</div>

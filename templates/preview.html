@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/copy.html" import copy_button %}
+{% block title %}{{ t("preview.title") }}{% endblock %}
+{% block content %}
+<a class="button" href="{{ url }}">{{ t("preview.back") }}</a>
+<h1>{{ t("preview.title") }}</h1>
+<p class="lead"><bdi dir="auto">{{ name }}</bdi></p>
+<form class="search" method="get" action="{{ url }}/preview">
+  <div class="field">
+    <label for="days">{{ t("preview.days") }}</label>
+    <input class="input" type="text" id="days" name="days" value="{{ days }}" inputmode="numeric" dir="ltr"{% if not result %} aria-describedby="days-error" aria-invalid="true"{% endif %}>
+    {% if not result %}
+    <p class="field-error" id="days-error" role="alert">{{ t("preview.bad_days").format(max=max_days) }}</p>
+    {% endif %}
+  </div>
+  <button type="submit" class="button">{{ t("preview.show") }}</button>
+</form>
+{% if result %}
+<section>
+  <h2 class="section-title" id="transcript-title">{{ t("preview.transcript") }}</h2>
+  <p>{{ t("preview.tokens").format(count=tokens) }}</p>
+  {% if result.shown and saving > 0 %}
+  <p class="muted">{{ t("preview.saving").format(plain=plain, percent=saving) }}</p>
+  {% endif %}
+  {% if not result.shown %}
+  <p>{{ t("preview.empty") }}</p>
+  {% endif %}
+  {{ copy_button("transcript", t("copy.button"), t("copy.done")) }}
+  <pre class="code-block" id="transcript" dir="ltr" tabindex="0" role="region" aria-labelledby="transcript-title">{{ result.text }}</pre>
+</section>
+{% endif %}
+{% endblock %}

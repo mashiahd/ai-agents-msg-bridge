@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ t("chat.missing.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("chat.missing.title") }}</h1>
+<p class="lead">{{ t("chat.missing.detail") }}</p>
+<p><a class="button" href="{{ page.path }}">{{ t("chat.back") }}</a></p>
+{% endblock %}
